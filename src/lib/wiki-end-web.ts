@@ -36,3 +36,20 @@ export function networkErrorHint(isWeb: boolean = IS_WIKI_END_WEB): string {
   if (!isWeb) return ""
   return " In the web version this can also mean the AI service does not accept calls from a browser (CORS); try another provider, such as OpenAI, Anthropic, Google Gemini or OpenRouter."
 }
+
+/**
+ * Settings categories that only control the desktop machine (start at login,
+ * window close, proxy, scheduled import from a local folder). On the web they
+ * would save values that nothing uses.
+ */
+const WEB_HIDDEN_SETTINGS = new Set(["general", "network", "scheduled-import"])
+
+export function visibleSettingsCategories<T extends { id: string }>(categories: T[], isWeb = IS_WIKI_END_WEB): T[] {
+  return isWeb ? categories.filter((c) => !WEB_HIDDEN_SETTINGS.has(c.id)) : categories
+}
+
+/** The remote MCP address of this wiki-end site, and the Claude Code command that adds it. */
+export function remoteMcpInfo(origin: string): { url: string; claudeCodeCommand: string } {
+  const url = `${origin.replace(/\/+$/, "")}/mcp`
+  return { url, claudeCodeCommand: `claude mcp add --transport http wiki-end ${url}` }
+}

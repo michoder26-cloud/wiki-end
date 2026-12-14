@@ -52,6 +52,8 @@ import { GeneralSection } from "./sections/general-section"
 import { ChangelogSection } from "./sections/changelog-section"
 import { MaintenanceSection } from "./sections/maintenance-section"
 import { AboutSection } from "./sections/about-section"
+import { WebMcpSection } from "./sections/web-mcp-section"
+import { IS_WIKI_END_WEB, visibleSettingsCategories } from "@/lib/wiki-end-web"
 
 type CategoryId =
   | "general"
@@ -488,7 +490,8 @@ export function SettingsView() {
       await saveProxyConfig(newProxy)
       await saveSourceWatchConfig(newSourceWatch, project?.id)
       await saveSourceWatchAllProjects(draft.sourceWatchAllProjects)
-      if (project) {
+      // wiki-end: no folder watcher or scheduled import runs on the web.
+      if (project && !IS_WIKI_END_WEB) {
         const {
           startAllProjectFileSync,
           startProjectFileSync,
@@ -520,10 +523,12 @@ export function SettingsView() {
 
       if (project) {
         await saveScheduledImportConfig(project.path, newScheduledImport)
-        const { startScheduledImport } = await import("@/lib/scheduled-import")
-        // Keep the cross-project scheduler alive even if the current
-        // project's own monitor was just disabled.
-        startScheduledImport(project, newScheduledImport)
+        if (!IS_WIKI_END_WEB) {
+          const { startScheduledImport } = await import("@/lib/scheduled-import")
+          // Keep the cross-project scheduler alive even if the current
+          // project's own monitor was just disabled.
+          startScheduledImport(project, newScheduledImport)
+        }
       }
 
       await saveMineruConfig(newMineruConfig)
@@ -681,7 +686,8 @@ export function SettingsView() {
       case "mineru":
         return <MineruSection draft={draft} setDraft={setDraft} />
       case "api-server":
-        return <ApiServerSection draft={draft} setDraft={setDraft} />
+        // wiki-end: the web build serves MCP itself; there is no local API server.
+        return IS_WIKI_END_WEB ? <WebMcpSection /> : <ApiServerSection draft={draft} setDraft={setDraft} />
       case "output":
         return <OutputSection draft={draft} setDraft={setDraft} />
       case "interface":
@@ -704,7 +710,7 @@ export function SettingsView() {
           {t("settings.title")}
         </div>
         <nav className="flex-1 overflow-y-auto px-2 pb-3">
-          {CATEGORIES.map((c) => {
+          {visibleSettingsCategories(CATEGORIES).map((c) => {
             const Icon = c.icon
             const isActive = c.id === active
             // Mirror the gear-icon dot inside the settings sidebar

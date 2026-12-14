@@ -128,6 +128,8 @@ function App() {
 
       const scheduledImportConfig = useWikiStore.getState().scheduledImportConfig
       if (!isCurrentProject(proj)) return
+      // wiki-end: scheduled import reads a folder on the desktop machine.
+      if (IS_WIKI_END_WEB) return
       const { startScheduledImport } = await import("@/lib/scheduled-import")
       if (!isCurrentProject(proj)) return
       // Start the global sweep even when this project's own schedule is off;
@@ -141,7 +143,8 @@ function App() {
   // Set up auto-save and clip watcher once on mount
   useEffect(() => {
     setupAutoSave()
-    startClipWatcher()
+    // wiki-end: the Web Clipper talks to a local clip server; none exists on the web.
+    if (!IS_WIKI_END_WEB) startClipWatcher()
   }, [])
 
   // Register global keyboard shortcuts
@@ -396,12 +399,13 @@ function App() {
         }
         const savedGeneral = await loadGeneralConfig()
         useWikiStore.getState().setGeneralConfig(savedGeneral)
-        try {
+        // wiki-end: window close behaviour and start-at-login belong to the desktop.
+        if (!IS_WIKI_END_WEB) try {
           await invoke<string>("set_close_behavior", { value: savedGeneral.closeBehavior })
         } catch (err) {
           console.warn("[general] failed to hydrate close behavior:", err)
         }
-        try {
+        if (!IS_WIKI_END_WEB) try {
           const currentAutostart = await isAutostartEnabled()
           if (savedGeneral.autostart && !currentAutostart) {
             await enableAutostart()
@@ -534,6 +538,9 @@ function App() {
         if (!isCurrentProject(proj)) return
         useWikiStore.getState().setSourceWatchConfig(config)
         useWikiStore.getState().setSourceWatchAllProjects(allProjects)
+        // wiki-end: keep the import filters above, but nothing outside the app
+        // writes raw/sources on the web, so no watcher or rescan timer runs.
+        if (IS_WIKI_END_WEB) return
         if (config.enabled) {
           startProjectFileSync(proj, config).catch((err) =>
             console.error("Failed to start project file sync:", err)
@@ -548,14 +555,14 @@ function App() {
         }
       }).catch((err) => console.error("Failed to configure project file sync:", err))
       // Notify local clip server of the current project + all recent projects
-      fetch("http://127.0.0.1:19827/project", {
+      if (!IS_WIKI_END_WEB) fetch("http://127.0.0.1:19827/project", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ path: proj.path }),
       }).catch(() => {})
 
       // Send all recent projects to clip server for extension project picker
-      getRecentProjects().then((recents) => {
+      if (!IS_WIKI_END_WEB) getRecentProjects().then((recents) => {
         const projects = recents.map((p) => ({ name: p.name, path: p.path }))
         fetch("http://127.0.0.1:19827/projects", {
           method: "POST",

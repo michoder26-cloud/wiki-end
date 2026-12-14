@@ -7,6 +7,7 @@ import {
   SOURCE_WATCH_FILE_TYPE_GROUPS,
 } from "@/lib/source-watch-config"
 import { MAX_USER_CONCURRENCY } from "@/lib/concurrency-limits"
+import { IS_WIKI_END_WEB } from "@/lib/wiki-end-web"
 
 interface Props {
   draft: SettingsDraft
@@ -85,6 +86,9 @@ export function SourceWatchSection({ draft, setDraft, projectReady }: Props) {
       </div>
 
       <div className="space-y-4 rounded-lg border border-border/60 bg-muted/20 p-4">
+        {/* wiki-end: no local folders to watch on the web. */}
+        {!IS_WIKI_END_WEB && (
+          <>
         <label className="flex items-start gap-3">
           <input
             type="checkbox"
@@ -128,6 +132,8 @@ export function SourceWatchSection({ draft, setDraft, projectReady }: Props) {
             </p>
           </div>
         </label>
+          </>
+        )}
 
         <label className="block space-y-1.5">
           <span className="text-sm font-semibold">
@@ -198,12 +204,14 @@ export function SourceWatchSection({ draft, setDraft, projectReady }: Props) {
           </div>
         </label>
 
+        {/* wiki-end: nothing outside the app writes raw/sources on the web, so there is nothing to watch. */}
+        {!IS_WIKI_END_WEB && (
         <label className="flex items-start gap-3">
           <input
             type="checkbox"
             checked={config.autoIngest}
             onChange={(event) => updateConfig({ autoIngest: event.target.checked })}
-            disabled={!projectReady || !config.enabled}
+            disabled={!projectReady || (!IS_WIKI_END_WEB && !config.enabled)}
             className="mt-1 h-4 w-4"
           />
           <div className="space-y-1">
@@ -218,6 +226,7 @@ export function SourceWatchSection({ draft, setDraft, projectReady }: Props) {
             </p>
           </div>
         </label>
+        )}
 
         {!projectReady && (
           <p className="text-xs text-muted-foreground">
@@ -257,7 +266,7 @@ export function SourceWatchSection({ draft, setDraft, projectReady }: Props) {
                       type="checkbox"
                       checked={selected.has(ext)}
                       onChange={(event) => toggleExtension(ext, event.target.checked)}
-                      disabled={!projectReady || !config.enabled}
+                      disabled={!projectReady || (!IS_WIKI_END_WEB && !config.enabled)}
                       className="h-3.5 w-3.5"
                     />
                     <span>.{ext}</span>
@@ -287,7 +296,7 @@ export function SourceWatchSection({ draft, setDraft, projectReady }: Props) {
             max={4096}
             value={config.maxFileSizeMb}
             onChange={(event) => updateConfig({ maxFileSizeMb: Number(event.target.value) || 1 })}
-            disabled={!projectReady || !config.enabled}
+            disabled={!projectReady || (!IS_WIKI_END_WEB && !config.enabled)}
             className="w-32 rounded-md border border-input bg-background px-2 py-1 text-sm"
           />
         </label>
@@ -307,7 +316,7 @@ export function SourceWatchSection({ draft, setDraft, projectReady }: Props) {
             placeholder={t("settings.sections.sourceWatch.excludeDirsPlaceholder", {
               defaultValue: ".git, node_modules, drafts, subdir/drafts",
             })}
-            disabled={!projectReady || !config.enabled}
+            disabled={!projectReady || (!IS_WIKI_END_WEB && !config.enabled)}
             rows={2}
             className="w-full rounded-md border border-input bg-background px-2 py-1 text-sm"
           />
@@ -333,7 +342,7 @@ export function SourceWatchSection({ draft, setDraft, projectReady }: Props) {
             placeholder={t("settings.sections.sourceWatch.excludeExtensionsPlaceholder", {
               defaultValue: "tmp, bak, exe, dll, iso, dmg",
             })}
-            disabled={!projectReady || !config.enabled}
+            disabled={!projectReady || (!IS_WIKI_END_WEB && !config.enabled)}
             rows={2}
             className="w-full rounded-md border border-input bg-background px-2 py-1 text-sm"
           />
@@ -356,7 +365,7 @@ export function SourceWatchSection({ draft, setDraft, projectReady }: Props) {
               updateConfig({ excludeGlobs: updateListValue(event.target.value) })
             }}
             onBlur={() => finishListEdit("globs", excludeGlobsText)}
-            disabled={!projectReady || !config.enabled}
+            disabled={!projectReady || (!IS_WIKI_END_WEB && !config.enabled)}
             rows={2}
             className="w-full rounded-md border border-input bg-background px-2 py-1 text-sm"
           />

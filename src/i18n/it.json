@@ -989,7 +989,19 @@
         "autoCheck": "Controlla automaticamente gli aggiornamenti all'avvio (al massimo una volta ogni 6 ore)",
         "appDescription": "Una knowledge base personale guidata dagli LLM. Codice sorgente:"
       },
+      "webMcp": {
+        "title": "MCP",
+        "description": "Permetti a Claude e ad altre app di IA di leggere e modificare questa wiki. La versione web non ha un server API locale: offre MCP direttamente all'indirizzo qui sotto.",
+        "address": "Indirizzo MCP",
+        "claudeAi": "claude.ai",
+        "claudeAiSteps": "Impostazioni → Connectors → Add custom connector, poi incolla l'indirizzo MCP.",
+        "claudeCode": "Claude Code",
+        "signIn": "L'app di IA apre la pagina di accesso di questa wiki. Inserisci la password, scegli sola lettura o lettura e scrittura, e consenti l'accesso.",
+        "copy": "Copia",
+        "copied": "Copiato"
+      },
       "mineru": {
+        "webNote": "Nella versione web il backend Cloud non funziona ancora: mineru.net rifiuta le chiamate da altri siti. Un server MinerU locale funziona solo se consente le chiamate da questo sito (CORS). Senza MinerU, i PDF vengono letti nel browser.",
         "title": "Parser PDF MinerU",
         "description": "Usa MinerU cloud o un servizio locale self-hosted per un'analisi dei PDF di qualità superiore (tabelle, formule, layout complessi). Per impostazione predefinita si usa l'estrazione integrata con pdfium.",
         "privacyNotice": "Se attivo, il contenuto dei PDF viene caricato sul cloud MinerU per l'analisi. Non attivarlo per documenti sensibili se non accetti questa condizione.",

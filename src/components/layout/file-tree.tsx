@@ -7,6 +7,7 @@ import type { FileNode } from "@/types/wiki"
 import { useTranslation } from "react-i18next"
 import { listDirectory, openProjectFolder } from "@/commands/fs"
 import { replaceNodeChildren } from "./file-tree-utils"
+import { IS_WIKI_END_WEB } from "@/lib/wiki-end-web"
 
 function TreeNode({
   node,
@@ -168,7 +169,8 @@ export function FileTree() {
           ))}
         </div>
       </ScrollArea>
-      <div className="shrink-0 border-t p-2">
+      {/* wiki-end: there is no system file manager to open on the web. */}
+      {!IS_WIKI_END_WEB && <div className="shrink-0 border-t p-2">
         <button
           type="button"
           onClick={() => void handleOpenProjectFolder()}
@@ -180,7 +182,7 @@ export function FileTree() {
             {t("fileTree.openProjectFolder", { defaultValue: "Open project folder" })}
           </span>
         </button>
-      </div>
+      </div>}
     </div>
   )
 }

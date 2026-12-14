@@ -9,7 +9,7 @@ import { useUpdateStore, hasAvailableUpdate } from "@/stores/update-store"
 import { checkForUpdates, toLatestReleaseUrl } from "@/lib/update-check"
 import { saveUpdateCheckState } from "@/lib/project-store"
 import { useAppDialog } from "@/stores/app-dialog-store"
-import { IS_WIKI_END_WEB } from "@/lib/wiki-end-web"
+import { IS_WIKI_END_WEB, remoteMcpInfo } from "@/lib/wiki-end-web"
 
 interface ApiHealth {
   enabled?: boolean
@@ -25,6 +25,8 @@ export function AboutSection() {
   const updateStore = useUpdateStore()
 
   useEffect(() => {
+    // wiki-end: there is no local clip or API server to ask on the web.
+    if (IS_WIKI_END_WEB) return
     let alive = true
     clipServerStatus()
       .then((s) => {
@@ -107,8 +109,12 @@ export function AboutSection() {
   })()
   const rows: Array<{ label: string; value: string; mono?: boolean }> = [
     { label: t("settings.sections.about.version"), value: `v${__APP_VERSION__}`, mono: true },
-    { label: t("settings.sections.about.clipServer"), value: `${clipStatus}  @  127.0.0.1:19827`, mono: true },
-    { label: t("settings.sections.about.apiServer"), value: `${apiStatusDisplay}  @  127.0.0.1:${API_SERVER_PORT}`, mono: true },
+    ...(IS_WIKI_END_WEB
+      ? [{ label: "MCP", value: remoteMcpInfo(globalThis.location?.origin ?? "").url, mono: true }]
+      : [
+          { label: t("settings.sections.about.clipServer"), value: `${clipStatus}  @  127.0.0.1:19827`, mono: true },
+          { label: t("settings.sections.about.apiServer"), value: `${apiStatusDisplay}  @  127.0.0.1:${API_SERVER_PORT}`, mono: true },
+        ]),
   ]
 
   // About panel = user-initiated navigation. They came here on

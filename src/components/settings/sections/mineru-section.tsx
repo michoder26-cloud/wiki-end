@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import type { SettingsDraft, DraftSetter } from "../settings-types"
 import type { MineruLocalBackend, MineruModelVersion, MineruParseMethod } from "@/stores/wiki-store"
 import { testMineruConnection } from "@/lib/mineru"
+import { IS_WIKI_END_WEB } from "@/lib/wiki-end-web"
 
 interface Props {
   draft: SettingsDraft
@@ -72,6 +73,14 @@ export function MineruSection({ draft, setDraft }: Props) {
 
       {draft.mineruEnabled && (
         <div className="space-y-4 pl-1">
+          {IS_WIKI_END_WEB && (
+            <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-muted-foreground">
+              {t("settings.sections.mineru.webNote", {
+                defaultValue:
+                  "In the web version, the Cloud backend does not work yet: mineru.net refuses calls from other websites. A local MinerU server works only if it allows calls from this site (CORS). Without MinerU, PDFs are read in your browser.",
+              })}
+            </p>
+          )}
           <div className="space-y-2">
             <Label>{t("settings.sections.mineru.backend", { defaultValue: "Backend" })}</Label>
             <div className="space-y-1 pl-1">

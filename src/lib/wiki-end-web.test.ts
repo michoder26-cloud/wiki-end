@@ -36,3 +36,21 @@ describe("wiki-end web flag", () => {
     expect(networkErrorHint()).toBe("")
   })
 })
+
+describe("web-only settings and remote MCP", () => {
+  it("hides the desktop-only settings categories on the web only", async () => {
+    const { visibleSettingsCategories } = await import("./wiki-end-web")
+    const all = [{ id: "general" }, { id: "llm" }, { id: "network" }, { id: "scheduled-import" }, { id: "source-watch" }, { id: "about" }]
+    expect(visibleSettingsCategories(all, true).map((c) => c.id)).toEqual(["llm", "source-watch", "about"])
+    expect(visibleSettingsCategories(all, false)).toEqual(all)
+  })
+
+  it("builds the remote MCP address and the Claude Code command from the site origin", async () => {
+    const { remoteMcpInfo } = await import("./wiki-end-web")
+    expect(remoteMcpInfo("https://wiki.example.test")).toEqual({
+      url: "https://wiki.example.test/mcp",
+      claudeCodeCommand: "claude mcp add --transport http wiki-end https://wiki.example.test/mcp",
+    })
+    expect(remoteMcpInfo("https://wiki.example.test/").url).toBe("https://wiki.example.test/mcp")
+  })
+})

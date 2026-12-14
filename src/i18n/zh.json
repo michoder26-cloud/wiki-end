@@ -989,7 +989,19 @@
         "autoCheck": "应用启动时自动检查更新（每 6 小时最多一次）",
         "appDescription": "一个由 LLM 驱动的个人知识库。源代码："
       },
+      "webMcp": {
+        "title": "MCP",
+        "description": "让 Claude 和其他 AI 应用读取和编辑此知识库。网页版没有本地 API 服务器，而是直接在下面的地址提供 MCP。",
+        "address": "MCP 地址",
+        "claudeAi": "claude.ai",
+        "claudeAiSteps": "设置 → Connectors → Add custom connector，然后粘贴 MCP 地址。",
+        "claudeCode": "Claude Code",
+        "signIn": "AI 应用会打开此知识库的登录页。输入密码，选择只读或读写，然后允许访问。",
+        "copy": "复制",
+        "copied": "已复制"
+      },
       "mineru": {
+        "webNote": "在网页版中，云端后端暂时无法使用：mineru.net 拒绝来自其他网站的请求。本地 MinerU 服务器只有在允许此网站调用（CORS）时才能使用。不使用 MinerU 时，PDF 会在浏览器中读取。",
         "title": "MinerU PDF 解析",
         "description": "使用 MinerU 云端或自托管本地服务获得更高质量的 PDF 解析（表格、公式、复杂排版）。默认使用内置 pdfium 提取。",
         "privacyNotice": "启用后，PDF 内容会上传到 MinerU 云端进行解析。除非你接受这一点，否则不要用于敏感文档。",
