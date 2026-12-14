@@ -20,6 +20,8 @@ import { handleAuthorize } from "./oauth-ui"
 import { htmlResponse, loginPage, messagePage } from "./pages"
 import { declaredTooLarge, jsonResponse, MAX_INVOKE_BYTES, readBody } from "./body"
 import { MAX_FILE_BYTES } from "./vfs"
+import { relayError, relayUpstream } from "./relay"
+import { RELAY_PATH } from "./relay-rules"
 
 const MAX_FORM_BYTES = 16 * 1024
 
@@ -151,6 +153,18 @@ async function file(request: Request, env: Env): Promise<Response> {
   return fail(405, "Use GET or PUT", { Allow: "GET, HEAD, PUT" })
 }
 
+/**
+ * MinerU cloud calls for the browser (relay.ts). The same checks as
+ * /api/invoke: the signed-in owner only, from this site only. Refusals carry
+ * the relay error header so the browser shim can tell them from MinerU's answers.
+ */
+async function relay(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "POST") return relayError(405, "Use POST", { Allow: "POST" })
+  if (!(await isSignedIn(env, request))) return relayError(401, "Not signed in")
+  if (!isSameOrigin(request)) return relayError(403, "Cross-site request refused")
+  return relayUpstream(request)
+}
+
 export const app: ExportedHandler<Env> = {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
@@ -167,6 +181,8 @@ export const app: ExportedHandler<Env> = {
         return invoke(request, env)
       case "/api/file":
         return file(request, env)
+      case RELAY_PATH:
+        return relay(request, env)
     }
     if (pathname.startsWith("/api/")) return fail(404, "Not found")
     return env.ASSETS.fetch(request)

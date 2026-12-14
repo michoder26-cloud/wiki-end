@@ -12,7 +12,8 @@ let redirecting = false
 
 /** Send the browser to the login page once, keeping the current page as `next`. */
 export function redirectToLogin(): void {
-  const loc = (globalThis as { location?: Location }).location
+  // Only the parts used here, so this file also type-checks in the Worker tests.
+  const loc = (globalThis as { location?: { pathname?: string; search?: string; assign(url: string): void } }).location
   if (!loc || redirecting) return
   if (loc.pathname === "/login") return
   redirecting = true
