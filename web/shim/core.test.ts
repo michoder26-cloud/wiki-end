@@ -232,6 +232,36 @@ describe("core shim: invoke", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
+  it("read_file for a Markdown file goes to the server once and returns its text", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true, result: "# hello" }))
+    await expect(invoke("read_file", { path: "/projects/wiki/wiki/a.md" })).resolves.toBe("# hello")
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).cmd).toBe("read_file")
+  })
+
+  it("read_file for a PDF returns the server's cached text without extracting again", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true, result: "## Page 1\n\ncached" }))
+    await expect(invoke("read_file", { path: "/projects/wiki/raw/sources/a.pdf" })).resolves.toBe("## Page 1\n\ncached")
+    expect(fetchMock.mock.calls.map((c) => JSON.parse(c[1].body).cmd)).toEqual(["read_file"])
+  })
+
+  it("read_file for a DOCX the server cannot read yet downloads it and extracts it in the browser", async () => {
+    fetchMock.mockImplementation(async (_url: string, init: { body: string }) => {
+      const { cmd } = JSON.parse(init.body)
+      if (cmd === "read_file") {
+        return jsonResponse({ ok: false, error: "Text extraction for .docx files is not available in the web version yet." })
+      }
+      if (cmd === "read_file_as_base64") return jsonResponse({ ok: true, result: { base64: "AAAA", mimeType: "application/octet-stream" } })
+      return jsonResponse({ ok: true, result: null })
+    })
+    // Four zero bytes are not a ZIP, so extraction fails, but only after the
+    // browser path ran: the server was asked for the bytes.
+    const err = await invoke("read_file", { path: "/projects/wiki/raw/sources/a.docx" }).catch((e: unknown) => e)
+    expect(typeof err).toBe("string")
+    const cmds = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body).cmd)
+    expect(cmds.slice(0, 2)).toEqual(["read_file", "read_file_as_base64"])
+  })
+
   it("open_path_in_project opens a file in a new tab through /api/file", async () => {
     const openMock = vi.fn()
     vi.stubGlobal("open", openMock)

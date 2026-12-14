@@ -154,10 +154,32 @@ function notSupported(cmd: string): string {
   return `'${cmd}' is not supported in the web version`
 }
 
+/**
+ * Document reading (PDF, Office, e-book) happens in the browser
+ * (web/shim/extract). These commands ask the server first (cached text),
+ * then download and extract. Loaded on first use, so pdf.js and the
+ * parsers stay out of the start-up bundle.
+ */
+const EXTRACT_CMDS = new Set([
+  "read_file",
+  "preprocess_file",
+  "extract_and_save_pdf_images_cmd",
+  "extract_and_save_office_images_cmd",
+])
+
 export async function invoke<T = unknown>(cmd: string, args: InvokeArgs = {}, _options?: unknown): Promise<T> {
   const local = CLIENT_COMMANDS[cmd]
   if (local) return local(args ?? {}) as T
+  if (EXTRACT_CMDS.has(cmd)) {
+    const { EXTRACT_COMMANDS } = await import("./extract/commands")
+    // `next` goes straight to the server, never back through the extractor.
+    return (await EXTRACT_COMMANDS[cmd](args ?? {}, (c, a) => serverInvoke(c, a))) as T
+  }
+  return serverInvoke<T>(cmd, args)
+}
 
+/** POST /api/invoke {cmd, args} and settle with Tauri semantics. */
+async function serverInvoke<T = unknown>(cmd: string, args: InvokeArgs = {}): Promise<T> {
   let res: Response
   try {
     res = await globalThis.fetch("/api/invoke", {
