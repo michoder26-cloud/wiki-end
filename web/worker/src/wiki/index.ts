@@ -6,15 +6,26 @@ export { byteCompare, walkOrderCompare } from "./rust"
 
 export {
   buildSnippet,
+  buildVectorSnippet,
   extractImageRefs,
   extractTitle,
   graphResultQuota,
   MAX_SEARCH_FILES,
+  rankVectorPages,
+  resolveTopK,
   searchMode,
   searchPages,
   tokenizeQuery,
+  vectorPageId,
 } from "./search"
-export type { ProjectSearchResponse, ProjectSearchResult, SearchImageRef, SearchOptions } from "./search"
+export type {
+  ChunkHit,
+  PageVectorResult,
+  ProjectSearchResponse,
+  ProjectSearchResult,
+  SearchImageRef,
+  SearchOptions,
+} from "./search"
 
 export { extractGraphLinks, parseLinks } from "./wikilinks"
 export { pageLinks } from "./page-links"

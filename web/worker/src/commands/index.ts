@@ -3,10 +3,14 @@
 import * as agent from "../agent"
 import * as history from "../history"
 import type { ChangeLog } from "../changes"
+import type { Fetcher } from "../embedding"
+import { normalizeVirtualPath } from "../paths"
+import type { VectorStore } from "../vectors"
 import type { Vfs } from "../vfs"
 import { str, type Args } from "./args"
 import * as fs from "./fs"
 import * as project from "./project"
+import * as vector from "./vector"
 import { orgToMarkdown } from "../wiki"
 import { parseWebSearchArgs, webSearch } from "../websearch"
 import * as wiki from "./wiki"
@@ -15,6 +19,9 @@ export interface CommandContext {
   vfs: Vfs
   now: () => number
   changes: ChangeLog
+  vectors: VectorStore
+  /** Outbound HTTP for embedding requests (replaced by a stub in tests). */
+  fetch: Fetcher
 }
 
 export type Handler = (ctx: CommandContext, args: Args) => unknown | Promise<unknown>
@@ -40,7 +47,12 @@ export const COMMANDS: Record<string, Handler> = {
   list_directory: wrap(fs.listDirectory),
   copy_file: wrap(fs.copyFile),
   copy_directory: wrap(fs.copyDirectory),
-  delete_file: wrap(fs.deleteFile),
+  delete_file: (c, a) => {
+    const result = fs.deleteFile(fsCtx(c), a)
+    // A project's vectors lived inside its folder on the desktop.
+    c.vectors.dropUnder(normalizeVirtualPath(a.path, "delete_file"))
+    return result
+  },
   create_directory: wrap(fs.createDirectory),
   file_exists: wrap(fs.fileExists),
   get_file_modified_time: wrap(fs.getFileModifiedTime),
@@ -66,6 +78,17 @@ export const COMMANDS: Record<string, Handler> = {
   agent_list_skills: (c, a) => agent.agentListSkills(c, a),
   agent_load_skills: (c, a) => agent.agentLoadSkills(c, a),
   agent_tool: (c, a) => agent.agentTool(c, a),
+
+  // vectorstore.rs (v2 chunk table) and the embedding HTTP client in search.rs.
+  // vector_optimize_chunks, vector_drop_legacy and vector_legacy_row_count are
+  // answered in the browser (web/shim/core.ts).
+  vector_upsert_chunks: (c, a) => vector.upsertChunks(c, a),
+  vector_search_chunks: (c, a) => vector.searchChunks(c, a),
+  vector_delete_page: (c, a) => vector.deletePage(c, a),
+  vector_count_chunks: (c, a) => vector.countChunks(c, a),
+  vector_clear_chunks: (c, a) => vector.clearChunks(c, a),
+  embedding_fetch: (c, a) => vector.embeddingFetch(c, a),
+  embedding_fetch_batch: (c, a) => vector.embeddingFetchBatch(c, a),
 
   // file_history.rs
   get_file_history_settings: (c, a) => history.getSettings(c.vfs, projectPathOf(a, "get_file_history_settings")),

@@ -2,11 +2,13 @@ import { DurableObject } from "cloudflare:workers"
 import { jsonResponse, MAX_INVOKE_BYTES, readBody } from "./body"
 import { ChangeLog } from "./changes"
 import { COMMANDS, type CommandContext } from "./commands"
+import type { Fetcher } from "./embedding"
 import { serveMimeFor, vpath } from "./commands/fs"
 import { Guard, type Gate, type RateKind } from "./guard"
 import { runTool, type ToolResult } from "./mcp-tools"
 import { registerWikiTools } from "./mcp-wiki-tools"
 import { PathError } from "./paths"
+import { VectorStore } from "./vectors"
 import { FsError, osMessage, Vfs } from "./vfs"
 
 registerWikiTools()
@@ -23,16 +25,21 @@ export class WikiStore extends DurableObject<Env> {
   private readonly vfs: Vfs
   private readonly guard: Guard
   private readonly changes: ChangeLog
+  /** Chunk vectors of every project (not an RPC method; tests read lastCost). */
+  readonly vectors: VectorStore
+  /** Outbound HTTP for embedding requests. Tests replace it with a stub. */
+  outboundFetch: Fetcher = (url, init) => fetch(url, init)
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
     this.vfs = new Vfs(ctx.storage)
     this.guard = new Guard(ctx.storage.sql)
     this.changes = new ChangeLog(ctx.storage.sql)
+    this.vectors = new VectorStore(ctx.storage)
   }
 
   private context(): CommandContext {
-    return { vfs: this.vfs, now: () => Date.now(), changes: this.changes }
+    return { vfs: this.vfs, now: () => Date.now(), changes: this.changes, vectors: this.vectors, fetch: (url, init) => this.outboundFetch(url, init) }
   }
 
   /** POST /invoke from the Worker (already signed in and same-origin): {cmd, args} in, InvokeResult out. */
