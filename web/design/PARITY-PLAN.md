@@ -43,3 +43,7 @@ Commands the app calls that had no web answer (found by scanning every `invoke("
 | read_file / preprocess_file for PDF, Office, e-book; extract_and_save_pdf_images_cmd, extract_and_save_office_images_cmd | browser, branch `parity-extract` | in progress |
 | vector_upsert_chunks, vector_search_chunks, vector_delete_page, vector_count_chunks, vector_clear_chunks, embedding_fetch, embedding_fetch_batch (+ vector branches of search_project) | server, branch `parity-vector` | in progress |
 | Desktop-only settings screens | hidden or replaced on the web (c38b88d); MinerU cloud in the server still to do | done, browser-checked |
+
+Still open after the current branches:
+- MinerU cloud through the server: mineru.net refuses browser calls (checked 2026-12-14: preflight from another origin gets 403 with no CORS header). A server command could upload the PDF, poll the task and hand back the result ZIP for the browser to unpack.
+- Chat panel "open generated output directory" button: hide on the web (it targets a folder).
