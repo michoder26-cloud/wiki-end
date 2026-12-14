@@ -14,6 +14,7 @@ import {
   deviceCookie,
   fromB64url,
   googleConfigured,
+  googleSub,
   issueDevice,
   issueSession,
   knownDevice,
@@ -38,6 +39,9 @@ const FLOW_SECONDS = 600
 const TOKEN_TIMEOUT_MS = 10_000
 /** Clock difference allowed between Google and Cloudflare. */
 const SKEW_SECONDS = 300
+/** Longer return addresses are dropped, so the flow cookie stays far below 4 KB. */
+const MAX_NEXT_LENGTH = 1024
+const asciiEmail = /^[\x21-\x7e]+$/
 
 const enc = new TextEncoder()
 const random = (bytes: number) => b64url(crypto.getRandomValues(new Uint8Array(bytes)))
@@ -60,7 +64,8 @@ const notSetUp = () =>
 export async function startGoogle(request: Request, env: Env): Promise<Response> {
   if (!googleConfigured(env)) return notSetUp()
   if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } })
-  const next = safeNext(new URL(request.url).searchParams.get("next"))
+  const asked = safeNext(new URL(request.url).searchParams.get("next"))
+  const next = asked.length > MAX_NEXT_LENGTH ? "/" : asked
   const state = random(16)
   const nonce = random(16)
   const verifier = random(32)
@@ -140,6 +145,7 @@ function claimProblem(claims: Claims, env: Env, nonce: string): string | null {
   const aud = claims.aud
   const audOk = aud === clientId || (Array.isArray(aud) && aud.includes(clientId) && claims.azp === clientId)
   if (!audOk) return "it was made for another app"
+  if (claims.azp !== undefined && claims.azp !== clientId) return "it was handed to another app"
   if (typeof claims.exp !== "number" || claims.exp + SKEW_SECONDS < now) return "it has expired"
   if (typeof claims.iat === "number" && claims.iat - SKEW_SECONDS > now) return "its time is in the future"
   if (claims.nonce !== nonce) return "it does not belong to this sign-in"
@@ -162,14 +168,11 @@ export async function finishGoogle(request: Request, env: Env): Promise<Response
   const code = url.searchParams.get("code")
   if (!code) return page(400, "Sign-in not finished", "Google did not send a sign-in code. Go back to the sign-in page and try again.")
 
+  // No password guessing happens here (Google checks who it is), so Google
+  // refusals do not count toward the password lockout: otherwise strangers
+  // with throwaway Google accounts could lock the owner out.
   const stub = wiki(env)
   const device = await knownDevice(env, request)
-  const key = device ? DEVICE_KEY_PREFIX + device : await clientKey(request)
-  const gate = await stub.loginAllowed(key)
-  if (!gate.allowed) {
-    const minutes = Math.ceil(gate.retryAfterSeconds / 60)
-    return page(429, "Too many tries", `Too many failed sign-ins. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`)
-  }
 
   let answer: Record<string, unknown>
   try {
@@ -184,6 +187,8 @@ export async function finishGoogle(request: Request, env: Env): Promise<Response
         redirect_uri: callbackUrl(request),
         code_verifier: flow.verifier,
       }).toString(),
+      // A redirect would re-send the client secret somewhere else.
+      redirect: "error",
       signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
     })
     answer = (await res.json().catch(() => ({}))) as Record<string, unknown>
@@ -199,18 +204,24 @@ export async function finishGoogle(request: Request, env: Env): Promise<Response
   if (!claims) return page(502, "Google sent an unexpected answer", "Google's answer had no sign-in token. Try again.")
   const problem = claimProblem(claims, env, flow.nonce)
   if (problem) {
-    await stub.loginFailed(key)
     return page(403, "Sign-in refused", `Google's sign-in could not be used: ${problem}. Try again from the sign-in page.`)
   }
-  const email = typeof claims.email === "string" ? claims.email.trim().toLowerCase() : ""
+  // Plain ASCII only: toLowerCase() would turn look-alikes such as the
+  // Kelvin sign into "k" and let another address match.
+  const rawEmail = typeof claims.email === "string" ? claims.email.trim() : ""
+  const email = asciiEmail.test(rawEmail) ? rawEmail.toLowerCase() : ""
   const verified = claims.email_verified === true || claims.email_verified === "true"
-  if (!email || !verified || !(await sameText(email, ownerEmail(env)))) {
-    await stub.loginFailed(key)
+  const sub = typeof claims.sub === "string" ? claims.sub : ""
+  const ownerSub = googleSub(env)
+  const isOwner =
+    email !== "" && (await sameText(email, ownerEmail(env))) && (!ownerSub || (await sameText(sub, ownerSub)))
+  if (!email || !verified || !isOwner) {
     const who = email ? `The Google account ${email}` : "This Google account"
     return page(403, "Not the owner", `${who} is not the owner of this wiki${email && !verified ? ", or Google has not verified its address" : ""}. Sign in with the owner's Google account.`)
   }
 
-  await stub.loginSucceeded(key)
+  // A good sign-in clears earlier failed password tries for this browser.
+  await stub.loginSucceeded(device ? DEVICE_KEY_PREFIX + device : await clientKey(request))
   const headers = new Headers()
   headers.append("Set-Cookie", sessionCookie(await issueSession(env)))
   if (!device) headers.append("Set-Cookie", deviceCookie(await issueDevice(env)))

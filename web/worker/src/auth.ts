@@ -49,13 +49,18 @@ export function ownerEmail(env: Env): string {
   return typeof env.OWNER_EMAIL === "string" ? env.OWNER_EMAIL.trim().toLowerCase() : ""
 }
 
+/** Optional: the owner's Google account id ("sub"), trimmed, or "". */
+export function googleSub(env: Env): string {
+  return typeof env.OWNER_GOOGLE_SUB === "string" ? env.OWNER_GOOGLE_SUB.trim() : ""
+}
+
 /**
  * Google sign-in needs all three settings. Without OWNER_EMAIL it stays off:
  * otherwise anyone with a Google account could sign in.
  */
 export function googleConfigured(env: Env): boolean {
   const set = (v: unknown) => typeof v === "string" && v.trim().length > 0
-  return set(env.GOOGLE_CLIENT_ID) && set(env.GOOGLE_CLIENT_SECRET) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ownerEmail(env))
+  return set(env.GOOGLE_CLIENT_ID) && set(env.GOOGLE_CLIENT_SECRET) && /^[\x21-\x3f\x41-\x7e]+@[\x21-\x3f\x41-\x7e]+\.[\x21-\x3f\x41-\x7e]+$/.test(ownerEmail(env))
 }
 
 /** At least one way to sign in is set up. */
@@ -81,7 +86,10 @@ async function sessionKey(env: Env): Promise<CryptoKey> {
   })
   const secret = await secretPromise
   // Changing the password or the owner's Google address signs every browser out.
-  const cacheKey = secret + "\u0000" + (env.OWNER_PASSWORD ?? "") + "\u0000" + (googleConfigured(env) ? ownerEmail(env) : "")
+  // Without Google the key is the same as before Google sign-in existed, so
+  // the update does not sign anyone out.
+  const google = googleConfigured(env) ? "\u0000" + ownerEmail(env) + "\u0000" + googleSub(env) : ""
+  const cacheKey = secret + "\u0000" + (env.OWNER_PASSWORD ?? "") + google
   let key = keyCache.get(cacheKey)
   if (!key) {
     key = sha256(cacheKey).then((raw) => crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]))

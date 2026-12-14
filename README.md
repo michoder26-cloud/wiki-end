@@ -113,7 +113,7 @@ Instead of a password, or next to it, you can sign in with your Google account. 
 
 6. Open your wiki. The sign-in page now shows **Sign in with Google**. A new redirect address can take a few minutes to start working at Google.
 
-Google sign-in stays off until all three settings are there: without `OWNER_EMAIL`, anyone with a Google account could sign in. With Google set up, `OWNER_PASSWORD` is optional. If you keep it, the password still works as a second way in; to turn it off, run `npx wrangler secret delete OWNER_PASSWORD`. Changing `OWNER_EMAIL` or the password signs out every browser.
+Google sign-in stays off until all three settings are there: without `OWNER_EMAIL`, anyone with a Google account could sign in. With Google set up, `OWNER_PASSWORD` is optional. If you keep it, the password still works as a second way in; to turn it off, run `npx wrangler secret delete OWNER_PASSWORD`. Changing `OWNER_EMAIL` or the password signs out every browser. If your Google address is on your own domain (not Gmail), you can also set `OWNER_GOOGLE_SUB` to your Google account ID, so only that exact account gets in even if the address is ever given to someone else.
 
 #### Try it on your computer first
 

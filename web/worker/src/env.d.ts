@@ -9,6 +9,8 @@ declare global {
     GOOGLE_CLIENT_ID?: string
     GOOGLE_CLIENT_SECRET?: string
     OWNER_EMAIL?: string
+    /** Optional: the owner's Google account id ("sub"); when set it must match too. */
+    OWNER_GOOGLE_SUB?: string
     /** Injected by OAuthProvider into the default handler's env. */
     OAUTH_PROVIDER: OAuthHelpers
   }

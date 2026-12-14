@@ -22,7 +22,8 @@ function call(e: TestEnv, path: string, init: RequestInit = {}): Promise<Respons
   return app.fetch!(new Request(ORIGIN + path, { ...init, headers, redirect: "manual" }) as never, e, {} as never) as Promise<Response>
 }
 
-const b64url = (s: string) => btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+const b64urlBytes = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+const b64url = (s: string) => b64urlBytes(new TextEncoder().encode(s))
 function idToken(claims: Record<string, unknown>): string {
   return `${b64url(JSON.stringify({ alg: "RS256", kid: "k" }))}.${b64url(JSON.stringify(claims))}.c2ln`
 }
@@ -36,7 +37,7 @@ async function start(e: TestEnv, next = "/") {
   return { res, location, params: location.searchParams, cookie, cookiePair: cookie.split(";")[0] }
 }
 
-type TokenCall = { url: string; body: URLSearchParams; redirect?: RequestRedirect }
+type TokenCall = { url: string; body: URLSearchParams; redirect?: string }
 function fakeGoogle(answer: (body: URLSearchParams) => Response): TokenCall[] {
   const calls: TokenCall[] = []
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
@@ -159,7 +160,7 @@ describe("GET /login/google/callback", () => {
     expect(body.get("redirect_uri")).toBe(`${ORIGIN}/login/google/callback`)
     const verifier = body.get("code_verifier")!
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)))
-    expect(b64url(String.fromCharCode(...digest))).toBe(s.params.get("code_challenge"))
+    expect(b64urlBytes(digest)).toBe(s.params.get("code_challenge"))
     // The session works for the data API
     const check = await call(withGoogle(), "/api/session", { headers: { Cookie: session!.split(";")[0] } })
     expect(await check.json()).toEqual({ authenticated: true })
