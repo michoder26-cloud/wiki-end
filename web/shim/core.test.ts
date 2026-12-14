@@ -137,6 +137,47 @@ describe("core shim: invoke", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it("answers the desktop-only proxy and vector-maintenance commands in the browser", async () => {
+    await expect(invoke("set_proxy_env", { config: { enabled: true, url: "http://p" } })).resolves.toBe("disabled")
+    await expect(invoke("vector_optimize_chunks", { projectPath: "/projects/wiki" })).resolves.toBeNull()
+    await expect(invoke("vector_drop_legacy", { projectPath: "/projects/wiki" })).resolves.toBeNull()
+    await expect(invoke("vector_legacy_row_count", { projectPath: "/projects/wiki" })).resolves.toBe(0)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("reports the Claude Code and Codex CLIs as not available, without rejecting detect", async () => {
+    for (const cmd of ["claude_cli_detect", "codex_cli_detect"]) {
+      const r = await invoke<{ installed: boolean; version: unknown; path: unknown; error: string }>(cmd)
+      expect(r.installed).toBe(false)
+      expect(r.version).toBeNull()
+      expect(r.path).toBeNull()
+      expect(r.error).toMatch(/web version/i)
+    }
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("rejects CLI spawn with a plain string that names the web version, and kill is a no-op", async () => {
+    for (const cmd of ["claude_cli_spawn", "codex_cli_spawn"]) {
+      const err = await invoke(cmd, { streamId: "s1" }).catch((e: unknown) => e)
+      expect(typeof err).toBe("string")
+      expect(err).toMatch(/web version/i)
+      // Must not match the transport's "not installed" regex, which would
+      // tell the user to install a program that cannot help here.
+      expect(err).not.toMatch(/not found|No such file|executable file not found/i)
+    }
+    await expect(invoke("claude_cli_kill", { streamId: "s1" })).resolves.toBeNull()
+    await expect(invoke("codex_cli_kill", { streamId: "s1" })).resolves.toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("rejects mcp_server_entry_path with the remote /mcp address of this site", async () => {
+    vi.stubGlobal("location", { origin: "https://wiki.example.test", pathname: "/", search: "", hash: "", assign })
+    const err = await invoke("mcp_server_entry_path").catch((e: unknown) => e)
+    expect(typeof err).toBe("string")
+    expect(err).toContain("https://wiki.example.test/mcp")
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it("open_path_in_project opens a file in a new tab through /api/file", async () => {
     const openMock = vi.fn()
     vi.stubGlobal("open", openMock)

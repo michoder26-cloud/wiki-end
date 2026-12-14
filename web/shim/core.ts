@@ -23,9 +23,48 @@ export type InvokeArgs = Record<string, unknown>
  * Commands that only make sense on a desktop and are answered in the
  * browser without a server round trip.
  */
+const CLI_NOT_POSSIBLE =
+  "This AI provider runs a program on your own computer, so it cannot be used in the web version. " +
+  "Choose another provider in Settings, for example OpenAI, Anthropic, Google Gemini or OpenRouter."
+
+function cliDetect(): { installed: false; version: null; path: null; error: string } {
+  return { installed: false, version: null, path: null, error: CLI_NOT_POSSIBLE }
+}
+
+function cliSpawn(): never {
+  // A bare string, like every other invoke rejection. Deliberately avoids the
+  // words "not found", which the transport turns into "install claude".
+  throw CLI_NOT_POSSIBLE
+}
+
+function mcpEntryPath(): never {
+  const origin = String((globalThis as { location?: { origin?: string } }).location?.origin ?? "")
+  throw (
+    "The web version has no local MCP server program. Connect your AI app to this site's " +
+    `remote MCP address instead: ${origin}/mcp`
+  )
+}
+
 const CLIENT_COMMANDS: Record<string, (args: InvokeArgs) => unknown> = {
   // Window close behaviour (tray vs quit) has no meaning in a tab.
   set_close_behavior: () => null,
+  // The desktop sets HTTP(S)_PROXY for its own Rust HTTP calls. A browser
+  // uses the system's proxy settings by itself, so nothing is changed.
+  set_proxy_env: () => "disabled",
+  // Vector-store upkeep: compaction and the old one-row-per-page table only
+  // exist in the desktop LanceDB store. The web build never has either.
+  vector_optimize_chunks: () => null,
+  vector_drop_legacy: () => null,
+  vector_legacy_row_count: () => 0,
+  // The Claude Code and Codex CLI providers start local programs.
+  claude_cli_detect: cliDetect,
+  codex_cli_detect: cliDetect,
+  claude_cli_spawn: cliSpawn,
+  codex_cli_spawn: cliSpawn,
+  claude_cli_kill: () => null,
+  codex_cli_kill: () => null,
+  // Path of the bundled stdio MCP server; the web build serves MCP itself.
+  mcp_server_entry_path: mcpEntryPath,
   // "Show in Finder/Explorer" — there is no system file manager here.
   open_project_folder: () => null,
   // Opens a project file in the system app. In the browser we open files in
