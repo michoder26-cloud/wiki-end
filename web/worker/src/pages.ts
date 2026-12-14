@@ -18,6 +18,9 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline
 button{flex:1;padding:10px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 button.secondary{background:transparent;color:var(--ink);border-color:var(--line)}
 .error{color:#b3261e;font-size:14px;margin-top:12px}.warn{border-left:3px solid #b26a00;padding-left:10px}
+a.google{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:20px;padding:10px 14px;border-radius:6px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+a.google:hover{border-color:var(--accent)}a.google:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.or{display:flex;align-items:center;gap:10px;margin:20px 0 0;font-size:13px;color:var(--muted)}.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--line)}
 .scope{display:flex;gap:8px;align-items:flex-start;font-size:15px;margin:6px 0;color:var(--ink)}
 `
 
@@ -43,25 +46,29 @@ function shell(title: string, inner: string): string {
 <body><main>${inner}</main></body></html>`
 }
 
-export function loginPage(opts: { next: string; error?: string; configured: boolean }): string {
-  if (!opts.configured) {
+export function loginPage(opts: { next: string; error?: string; password: boolean; google: boolean }): string {
+  if (!opts.password && !opts.google) {
     return shell(
       "wiki-end is not set up",
-      `<h1>Set a password first</h1><p>This wiki has no owner password yet. In your Cloudflare dashboard, open this Worker,
-go to <strong>Settings → Variables and secrets</strong>, add a secret named <strong>OWNER_PASSWORD</strong> with at least 12 characters, then reload this page.</p>`,
+      `<h1>Choose how you sign in</h1><p>This wiki has no way to sign in yet. In your Cloudflare dashboard, open this Worker and go to
+<strong>Settings → Variables and secrets</strong>. Then either add <strong>GOOGLE_CLIENT_ID</strong>, <strong>GOOGLE_CLIENT_SECRET</strong> and
+<strong>OWNER_EMAIL</strong> (your Google address) to sign in with Google, or add <strong>OWNER_PASSWORD</strong> with at least 12 characters. Then reload this page.</p>`,
     )
   }
-  return shell(
-    "Sign in · wiki-end",
-    `<h1>Sign in</h1><p>This wiki is private. Enter the owner password.</p>
-<form method="post" action="/login">
+  const error = opts.error ? `<p class="error" role="alert">${escapeHtml(opts.error)}</p>` : ""
+  const google = opts.google
+    ? `<a class="google" href="/login/google?next=${escapeHtml(encodeURIComponent(opts.next))}">Sign in with Google</a>`
+    : ""
+  const password = opts.password
+    ? `${opts.google ? `<p class="or">or with the password</p>` : ""}<form method="post" action="/login">
 <input type="hidden" name="next" value="${escapeHtml(opts.next)}">
 <label for="password">Password</label>
-<input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
-${opts.error ? `<p class="error" role="alert">${escapeHtml(opts.error)}</p>` : ""}
-<div class="row"><button type="submit">Sign in</button></div>
-</form>`,
-  )
+<input id="password" name="password" type="password" autocomplete="current-password" required${opts.google ? "" : " autofocus"}>
+<div class="row"><button type="submit"${opts.google ? ' class="secondary"' : ""}>Sign in</button></div>
+</form>`
+    : ""
+  const intro = opts.google ? "This wiki is private. Sign in with the owner's Google account." : "This wiki is private. Enter the owner password."
+  return shell("Sign in · wiki-end", `<h1>Sign in</h1><p>${intro}</p>${error}${google}${password}`)
 }
 
 const SCOPE_TEXT: Record<string, string> = {

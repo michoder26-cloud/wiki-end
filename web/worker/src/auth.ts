@@ -44,10 +44,29 @@ export function passwordConfigured(env: Env): boolean {
   return typeof env.OWNER_PASSWORD === "string" && env.OWNER_PASSWORD.length >= MIN_PASSWORD_LENGTH
 }
 
+/** The owner's Google address, trimmed and lower case, or "" when not set. */
+export function ownerEmail(env: Env): string {
+  return typeof env.OWNER_EMAIL === "string" ? env.OWNER_EMAIL.trim().toLowerCase() : ""
+}
+
+/**
+ * Google sign-in needs all three settings. Without OWNER_EMAIL it stays off:
+ * otherwise anyone with a Google account could sign in.
+ */
+export function googleConfigured(env: Env): boolean {
+  const set = (v: unknown) => typeof v === "string" && v.trim().length > 0
+  return set(env.GOOGLE_CLIENT_ID) && set(env.GOOGLE_CLIENT_SECRET) && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(ownerEmail(env))
+}
+
+/** At least one way to sign in is set up. */
+export function signInConfigured(env: Env): boolean {
+  return passwordConfigured(env) || googleConfigured(env)
+}
+
 /** Constant-time comparison of the typed password with the secret. */
 export async function passwordMatches(env: Env, given: string): Promise<boolean> {
   if (!passwordConfigured(env)) return false
-  const [a, b] = await Promise.all([sha256(given), sha256(env.OWNER_PASSWORD)])
+  const [a, b] = await Promise.all([sha256(given), sha256(env.OWNER_PASSWORD ?? "")])
   return crypto.subtle.timingSafeEqual(a, b)
 }
 
@@ -61,7 +80,8 @@ async function sessionKey(env: Env): Promise<CryptoKey> {
     throw e
   })
   const secret = await secretPromise
-  const cacheKey = secret + "\u0000" + env.OWNER_PASSWORD
+  // Changing the password or the owner's Google address signs every browser out.
+  const cacheKey = secret + "\u0000" + (env.OWNER_PASSWORD ?? "") + "\u0000" + (googleConfigured(env) ? ownerEmail(env) : "")
   let key = keyCache.get(cacheKey)
   if (!key) {
     key = sha256(cacheKey).then((raw) => crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]))
@@ -87,6 +107,38 @@ async function deviceKey(env: Env): Promise<CryptoKey> {
   })
   return deviceKeyPromise
 }
+
+/** HMAC key for the short-lived Google sign-in cookie (google.ts). */
+let flowKeyPromise: Promise<CryptoKey> | null = null
+async function flowKey(env: Env): Promise<CryptoKey> {
+  flowKeyPromise ??= (async () => {
+    secretPromise ??= wiki(env).sessionSecret()
+    const raw = await sha256((await secretPromise) + "\u0000google-flow")
+    return crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"])
+  })().catch((e: unknown) => {
+    flowKeyPromise = null
+    secretPromise = null
+    throw e
+  })
+  return flowKeyPromise
+}
+
+/** `<text>.<HMAC>`; text must not contain characters a cookie cannot hold. */
+export async function signFlow(env: Env, text: string): Promise<string> {
+  return `${text}.${b64url(await crypto.subtle.sign("HMAC", await flowKey(env), enc.encode(text)))}`
+}
+
+/** The text of a value made by signFlow, or null if it was changed. */
+export async function verifyFlow(env: Env, value: string): Promise<string | null> {
+  const i = value.lastIndexOf(".")
+  if (i <= 0) return null
+  const sig = fromB64url(value.slice(i + 1))
+  if (!sig || sig.byteLength !== 32) return null
+  const text = value.slice(0, i)
+  return (await crypto.subtle.verify("HMAC", await flowKey(env), sig, enc.encode(text))) ? text : null
+}
+
+export { b64url, fromB64url }
 
 /** A new device token: v1.<random id>.<HMAC>. */
 export async function issueDevice(env: Env): Promise<string> {
@@ -119,7 +171,7 @@ export async function issueSession(env: Env, nowMs = Date.now()): Promise<string
 }
 
 export async function verifySessionToken(env: Env, token: string, nowMs = Date.now()): Promise<boolean> {
-  if (!passwordConfigured(env)) return false
+  if (!signInConfigured(env)) return false
   const parts = token.split(".")
   if (parts.length !== 4 || parts[0] !== "v1" || !/^\d{1,12}$/.test(parts[1])) return false
   if (Number(parts[1]) * 1000 <= nowMs) return false

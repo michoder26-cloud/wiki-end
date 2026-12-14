@@ -3,8 +3,12 @@ import type { OAuthHelpers } from "@cloudflare/workers-oauth-provider"
 
 declare global {
   interface Env {
-    /** The owner's password, set as a Worker secret. At least 12 characters. */
-    OWNER_PASSWORD: string
+    /** The owner's password, set as a Worker secret. At least 12 characters. Optional when Google sign-in is set up. */
+    OWNER_PASSWORD?: string
+    /** Google sign-in (google.ts): the OAuth client from Google Cloud, and the one Google account allowed in. */
+    GOOGLE_CLIENT_ID?: string
+    GOOGLE_CLIENT_SECRET?: string
+    OWNER_EMAIL?: string
     /** Injected by OAuthProvider into the default handler's env. */
     OAUTH_PROVIDER: OAuthHelpers
   }

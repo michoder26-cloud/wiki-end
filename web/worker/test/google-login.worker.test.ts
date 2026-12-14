@@ -143,7 +143,7 @@ describe("GET /login/google/callback", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store")
     // A same-site navigation from our own page, so the browser sends the new cookie.
     expect(html).toContain('http-equiv="refresh"')
-    expect(html).toContain("/authorize?client_id=c&amp;x=1")
+    expect(html).toContain("/authorize?client_id=c&#38;x=1")
     const session = sessionCookieOf(res)
     expect(session).toBeTruthy()
     const cleared = (res.headers.getSetCookie?.() ?? []).find((c) => c.startsWith("__Host-wiki_google="))

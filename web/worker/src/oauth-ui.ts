@@ -2,7 +2,7 @@
 // sees which app wants access and where the access goes, and allows or denies.
 // Built on the library's consent helpers (docs/consent-page.md).
 import { AuthorizationError, CimdFetchError } from "@cloudflare/workers-oauth-provider"
-import { isSameOrigin, isSignedIn, passwordConfigured } from "./auth"
+import { isSameOrigin, isSignedIn, signInConfigured } from "./auth"
 import { consentPage, htmlResponse, messagePage } from "./pages"
 
 export const SCOPES = ["wiki:read", "wiki:write"] as const
@@ -33,7 +33,7 @@ export async function handleAuthorize(request: Request, env: Env): Promise<Respo
     if (request.method === "GET") {
       // Sign-in first: looking the client up can fetch its metadata URL and
       // write to KV, which strangers must not be able to trigger.
-      if (!passwordConfigured(env) || !(await isSignedIn(env, request))) {
+      if (!signInConfigured(env) || !(await isSignedIn(env, request))) {
         return new Response(null, { status: 303, headers: { Location: `/login?next=${encodeURIComponent(url.pathname + url.search)}` } })
       }
       const authRequest = await oauth.parseAuthRequest(request)

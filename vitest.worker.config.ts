@@ -16,5 +16,7 @@ export default defineConfig({
     include: ["web/worker/test/**/*.worker.test.ts"],
     // The first test in each file starts workerd and loads the Worker.
     testTimeout: 30_000,
+    // beforeEach hooks that sign in also wait for that start (default 10 s).
+    hookTimeout: 30_000,
   },
 })

@@ -16,6 +16,7 @@
       "/mcp",
       "/mcp/*",
       "/login",
+      "/login/*",
       "/logout",
       "/authorize",
       "/oauth/*",

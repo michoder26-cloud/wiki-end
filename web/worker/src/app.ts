@@ -9,8 +9,10 @@ import {
   knownDevice,
   isSignedIn,
   issueSession,
+  googleConfigured,
   passwordConfigured,
   passwordMatches,
+  signInConfigured,
   safeNext,
   sessionCookie,
   wiki,
@@ -22,25 +24,32 @@ import { declaredTooLarge, jsonResponse, MAX_INVOKE_BYTES, readBody } from "./bo
 import { MAX_FILE_BYTES } from "./vfs"
 import { relayError, relayUpstream } from "./relay"
 import { RELAY_PATH } from "./relay-rules"
+import { finishGoogle, GOOGLE_CALLBACK_PATH, GOOGLE_START_PATH, startGoogle } from "./google"
 
 const MAX_FORM_BYTES = 16 * 1024
 
 const json = jsonResponse
 const fail = (status: number, error: string, extra?: HeadersInit) => json({ ok: false, error }, status, extra)
 
+const ways = (env: Env) => ({ password: passwordConfigured(env), google: googleConfigured(env) })
+
 async function login(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url)
   if (request.method === "GET") {
-    if (passwordConfigured(env) && (await isSignedIn(env, request))) {
+    if (signInConfigured(env) && (await isSignedIn(env, request))) {
       return new Response(null, { status: 303, headers: { Location: safeNext(url.searchParams.get("next")) } })
     }
-    return htmlResponse(loginPage({ next: safeNext(url.searchParams.get("next")), configured: passwordConfigured(env) }), {
-      status: passwordConfigured(env) ? 200 : 503,
+    return htmlResponse(loginPage({ next: safeNext(url.searchParams.get("next")), ...ways(env) }), {
+      status: signInConfigured(env) ? 200 : 503,
     })
   }
   if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "GET, POST" } })
   if (!isSameOrigin(request)) return htmlResponse(messagePage("Request refused", "Sign in from this site's own page."), { status: 403 })
-  if (!passwordConfigured(env)) return htmlResponse(loginPage({ next: "/", configured: false }), { status: 503 })
+  if (!passwordConfigured(env)) {
+    return htmlResponse(loginPage({ next: "/", ...ways(env), error: googleConfigured(env) ? "This wiki signs in with Google." : undefined }), {
+      status: googleConfigured(env) ? 400 : 503,
+    })
+  }
 
   const raw = await readBody(request, MAX_FORM_BYTES)
   if (!raw) return htmlResponse(messagePage("Request refused", "The form was too large."), { status: 413 })
@@ -53,14 +62,14 @@ async function login(request: Request, env: Env): Promise<Response> {
   const gate = await stub.loginAllowed(key)
   if (!gate.allowed) {
     const minutes = Math.ceil(gate.retryAfterSeconds / 60)
-    return htmlResponse(loginPage({ next, configured: true, error: `Too many wrong passwords. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.` }), {
+    return htmlResponse(loginPage({ next, ...ways(env), error: `Too many wrong passwords. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.` }), {
       status: 429,
       headers: new Headers({ "Retry-After": String(gate.retryAfterSeconds) }),
     })
   }
   if (!(await passwordMatches(env, form.get("password") ?? ""))) {
     await stub.loginFailed(key)
-    return htmlResponse(loginPage({ next, configured: true, error: "Wrong password." }), { status: 401 })
+    return htmlResponse(loginPage({ next, ...ways(env), error: "Wrong password." }), { status: 401 })
   }
   await stub.loginSucceeded(key)
   const headers = new Headers({ Location: next, "Cache-Control": "no-store" })
@@ -173,10 +182,14 @@ export const app: ExportedHandler<Env> = {
         return login(request, env)
       case "/logout":
         return logout(request)
+      case GOOGLE_START_PATH:
+        return startGoogle(request, env)
+      case GOOGLE_CALLBACK_PATH:
+        return finishGoogle(request, env)
       case "/authorize":
         return handleAuthorize(request, env)
       case "/api/session":
-        return json({ authenticated: passwordConfigured(env) && (await isSignedIn(env, request)) })
+        return json({ authenticated: signInConfigured(env) && (await isSignedIn(env, request)) })
       case "/api/invoke":
         return invoke(request, env)
       case "/api/file":
