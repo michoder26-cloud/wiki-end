@@ -1,7 +1,9 @@
 // Port of src-tauri/src/commands/search.rs (llm_wiki v0.6.13): keyword search,
-// title and image extraction, snippets and the one-hop graph blend. There are
-// no vectors in the web build, so the vector branches (search.rs:434-472,
-// 497-539, 794-926) are left out and vectorHits is always 0.
+// title and image extraction, snippets, the vector branches (search.rs:434-472,
+// 497-539, 794-926) and the one-hop graph blend. Everything here is pure: the
+// command layer (commands/wiki.ts) embeds the query, asks the vector store for
+// chunks and passes the ranked pages in as `vectorResults`. Without them the
+// result is the keyword-only search, byte for byte.
 
 import { extractGraphLinks } from "./wikilinks"
 import {
@@ -10,8 +12,10 @@ import {
   charCount,
   chars,
   cmpStr,
+  f32Json,
   isRustWhitespace,
   nameExtension,
+  pathFileName,
   pathStem,
   rustLines,
   rustTrim,
@@ -48,8 +52,8 @@ export interface SearchImageRef {
 }
 
 /**
- * search.rs:37 ProjectSearchResult as serde emits it: `vectorScore` is never
- * present here (no vectors), `content` only with includeContent, and
+ * search.rs:37 ProjectSearchResult as serde emits it: `vectorScore` only when
+ * the page had a vector match, `content` only with includeContent, and
  * `graphRelatedTo` only when non-empty.
  */
 export interface ProjectSearchResult {
@@ -58,6 +62,7 @@ export interface ProjectSearchResult {
   snippet: string
   titleMatch: boolean
   score: number
+  vectorScore?: number
   images: SearchImageRef[]
   content?: string
   graphRelatedTo?: string[]
@@ -77,6 +82,30 @@ export interface SearchOptions {
   topK?: number | null
   /** Default false (search.rs:123). */
   includeContent?: boolean | null
+  /**
+   * Pages from rankVectorPages for the embedded query (search.rs:437-462).
+   * Undefined or null when there was no query vector or the vector search
+   * failed; an empty list behaves exactly like undefined.
+   */
+  vectorResults?: readonly PageVectorResult[] | null
+}
+
+/** vectorstore.rs:28 ChunkSearchResult, as the vector store returns it. `score` is an f32. */
+export interface ChunkHit {
+  chunk_id: string
+  page_id: string
+  chunk_index: number
+  chunk_text: string
+  heading_path: string
+  score: number
+}
+
+/** search.rs:795 PageVectorResult. `score` is an f32. */
+export interface PageVectorResult {
+  id: string
+  score: number
+  chunkText: string
+  headingPath: string
 }
 
 /** Internal row: mirrors the Rust struct before serialisation. */
@@ -86,6 +115,7 @@ interface Row {
   snippet: string
   titleMatch: boolean
   score: number
+  vectorScore?: number
   images: SearchImageRef[]
   content: string | undefined
   graphRelatedTo: string[]
@@ -472,6 +502,7 @@ function serialize(row: Row): ProjectSearchResult {
     snippet: row.snippet,
     titleMatch: row.titleMatch,
     score: row.score,
+    ...(row.vectorScore === undefined ? {} : { vectorScore: f32Json(row.vectorScore) as number }),
     images: row.images,
   }
   if (row.content !== undefined) out.content = row.content
@@ -479,7 +510,7 @@ function serialize(row: Row): ProjectSearchResult {
   return out
 }
 
-function resolveTopK(topK: number | null | undefined): number {
+export function resolveTopK(topK: number | null | undefined): number {
   if (topK === undefined || topK === null) return DEFAULT_RESULTS
   // Tauri deserialises topK as usize; anything else is rejected before Rust runs.
   if (!Number.isSafeInteger(topK) || topK < 0) {
@@ -488,9 +519,130 @@ function resolveTopK(topK: number | null | undefined): number {
   return Math.min(Math.max(topK, 1), MAX_RESULTS)
 }
 
+/** search.rs:1749 normalize_path */
+const normalizePath = (p: string) => p.replaceAll("\\", "/")
+
+/** search.rs:1768 vector_page_id: the wiki-relative path without `.md`. */
+export function vectorPageId(path: string): string | undefined {
+  const normalized = normalizePath(path)
+  const wikiRelative = normalized.startsWith("wiki/") ? normalized.slice("wiki/".length) : normalized
+  if (wikiRelative.length < 3 || asciiLower(wikiRelative.slice(-3)) !== ".md") return undefined
+  const id = wikiRelative.slice(0, -3).replace(/^\/+|\/+$/g, "")
+  return id.length > 0 ? id : undefined
+}
+
+// f32 arithmetic, as Rust does it on PageVectorResult scores.
+const f = Math.fround
+const F32_0_3 = f(0.3)
+
+/** f32 `partial_cmp(..).unwrap_or(Equal)` for a descending sort. */
+function descF32(a: number, b: number): number {
+  if (Number.isNaN(a) || Number.isNaN(b)) return 0
+  return b - a
+}
+
 /**
- * search.rs:327 search_project_inner without vectors. `pages` are the files
- * under the project's wiki/ folder; rels outside wiki/ are ignored.
+ * search.rs:802 search_by_embedding after the chunk query: group chunks by
+ * page, score a page as top + min(0.3 * sum(rest), max(0, 1 - top)) in f32,
+ * order by score then id, keep topK.
+ */
+export function rankVectorPages(chunks: readonly ChunkHit[], topK: number): PageVectorResult[] {
+  if (chunks.length === 0) return []
+  const byPage = new Map<string, ChunkHit[]>()
+  for (const c of chunks) {
+    let list = byPage.get(c.page_id)
+    if (!list) byPage.set(c.page_id, (list = []))
+    list.push(c)
+  }
+  const ranked: PageVectorResult[] = []
+  for (const id of Array.from(byPage.keys()).sort(cmpStr)) {
+    const list = byPage.get(id)!.slice().sort((a, b) => descF32(a.score, b.score) || a.chunk_index - b.chunk_index)
+    const top = list[0]
+    let tail = 0
+    for (let i = 1; i < list.length; i++) tail = f(tail + list[i].score)
+    const bonus = Math.min(f(tail * F32_0_3), Math.max(f(1 - top.score), 0))
+    ranked.push({ id, score: f(top.score + bonus), chunkText: top.chunk_text, headingPath: top.heading_path })
+  }
+  ranked.sort((a, b) => descF32(a.score, b.score) || cmpStr(a.id, b.id))
+  return ranked.slice(0, topK)
+}
+
+/** search.rs:911 build_vector_snippet */
+export function buildVectorSnippet(result: PageVectorResult): string {
+  let text = rustTrim(result.chunkText).replaceAll("\n", " ")
+  if (text.length === 0) return ""
+  if (charCount(text) > SNIPPET_CONTEXT * 2) text = `${chars(text).slice(0, SNIPPET_CONTEXT * 2).join("")}...`
+  const heading = rustTrim(result.headingPath)
+  return heading.length === 0 ? text : `${heading}: ${text}`
+}
+
+/** search.rs:854 materialize_vector_only_results */
+function materializeVectorOnlyResults(
+  vectorResults: readonly PageVectorResult[],
+  pagePathsByVectorId: Map<string, string>,
+  legacyPagePaths: Map<string, string>,
+  contents: Map<string, string>,
+  results: Row[],
+  includeContent: boolean,
+): void {
+  const known = new Set(results.map((r) => normalizePath(r.path)))
+  // Path-qualified ids first: during a migration a page can have a current
+  // row and a legacy basename row, and the current one must win.
+  for (const qualifiedOnly of [true, false]) {
+    for (const vr of vectorResults) {
+      const rel = qualifiedOnly
+        ? pagePathsByVectorId.get(vr.id)
+        : pagePathsByVectorId.has(vr.id)
+          ? undefined
+          : legacyPagePaths.get(vr.id)
+      if (rel === undefined) continue
+      const normalizedRel = normalizePath(rel)
+      if (known.has(normalizedRel)) continue
+      const content = contents.get(rel)
+      if (content === undefined) continue
+      results.push({
+        path: rel,
+        title: extractTitle(content, pathFileName(rel) ?? ""),
+        snippet: buildVectorSnippet(vr),
+        titleMatch: false,
+        score: 0,
+        vectorScore: vr.score,
+        images: extractImageRefs(content),
+        content: includeContent ? content : undefined,
+        graphRelatedTo: [],
+      })
+      known.add(normalizedRel)
+    }
+  }
+}
+
+/** search.rs:497 apply_rrf_scores */
+function applyRrfScores(
+  results: Row[],
+  tokenRank: Map<string, number>,
+  vectorRank: Map<string, number>,
+  vectorScore: Map<string, number>,
+  legacyPagePaths: Map<string, string>,
+): void {
+  for (const result of results) {
+    const token = tokenRank.get(normalizePath(result.path))
+    const vectorId = vectorPageId(result.path) ?? pathStem(result.path)
+    const legacyStem = pathStem(result.path)
+    const legacyPath = legacyPagePaths.get(legacyStem)
+    const legacyMatchesPage = legacyPath !== undefined && normalizePath(legacyPath) === normalizePath(result.path)
+    const vector = vectorRank.get(vectorId) ?? (legacyMatchesPage ? vectorRank.get(legacyStem) : undefined)
+    let rrf = 0.0
+    if (token !== undefined) rrf += 1.0 / (RRF_K + token)
+    if (vector !== undefined) rrf += 1.0 / (RRF_K + vector)
+    const score = vectorScore.get(vectorId) ?? (legacyMatchesPage ? vectorScore.get(legacyStem) : undefined)
+    if (score !== undefined) result.vectorScore = score
+    result.score = rrf
+  }
+}
+
+/**
+ * search.rs:327 search_project_inner. `pages` are the files under the
+ * project's wiki/ folder; rels outside wiki/ are ignored.
  */
 export function searchPages(
   pages: readonly WikiFile[],
@@ -504,9 +656,15 @@ export function searchPages(
   const tokens = tokenizeQuery(query)
   const effectiveTokens = tokens.length === 0 ? [rustTrim(query).toLowerCase()] : tokens
   const queryPhrase = trimQueryPunctuation(query.toLowerCase())
+  const vectorResults = options.vectorResults ?? undefined
+  const withVectors = vectorResults !== undefined && vectorResults.length > 0
 
   const results: Row[] = []
   const graphPages = new Map<string, GraphPage>()
+  // search.rs:346-347, 375-383 — only needed when there are vector results
+  const pagePathsByVectorId = new Map<string, string>()
+  const legacyStemCandidates = new Map<string, string[]>()
+  const contents = new Map<string, string>()
   let searchedFiles = 0
   for (const file of wikiWalk(pages)) {
     // search.rs:354-361 — case-insensitive "md" extension
@@ -516,24 +674,55 @@ export function searchPages(
     searchedFiles++
     if (searchedFiles > MAX_SEARCH_FILES) break
     const { rel, content } = file
+    if (withVectors) {
+      const vectorId = vectorPageId(rel)
+      if (vectorId !== undefined) pagePathsByVectorId.set(vectorId, rel)
+      const stem = pathStem(rel)
+      let list = legacyStemCandidates.get(stem)
+      if (!list) legacyStemCandidates.set(stem, (list = []))
+      list.push(rel)
+      contents.set(rel, content)
+    }
     const title = extractTitle(content, baseNameOf(rel))
     const hit = scoreFile(rel, content, effectiveTokens, queryPhrase, query, includeContent)
     graphPages.set(rel, { path: rel, title, links: extractGraphLinks(content), content })
     if (hit) results.push(hit)
   }
 
-  // search.rs:420-432 token rank = number of distinct hit paths
-  const tokenHits = new Set(results.map((r) => r.path)).size
+  // search.rs:420-432 token rank = 1-based position by (score desc, path asc)
+  const tokenRank = new Map<string, number>()
+  results
+    .slice()
+    .sort(byScoreThenPath)
+    .forEach((r, idx) => tokenRank.set(normalizePath(r.path), idx + 1))
+  const tokenHits = tokenRank.size
+
+  // search.rs:434-472
+  let vectorHits = 0
+  if (withVectors) {
+    // search.rs:415-418 — stems owned by exactly one page
+    const legacyPagePaths = new Map<string, string>()
+    for (const [stem, paths] of legacyStemCandidates) if (paths.length === 1) legacyPagePaths.set(stem, paths[0])
+    vectorHits = vectorResults.length
+    const vectorRank = new Map<string, number>()
+    const vectorScore = new Map<string, number>()
+    vectorResults.forEach((vr, idx) => {
+      vectorRank.set(vr.id, idx + 1)
+      vectorScore.set(vr.id, vr.score)
+    })
+    materializeVectorOnlyResults(vectorResults, pagePathsByVectorId, legacyPagePaths, contents, results, includeContent)
+    applyRrfScores(results, tokenRank, vectorRank, vectorScore, legacyPagePaths)
+  }
 
   // search.rs:474-479
   results.sort(byScoreThenPath)
-  const [blended, graphHits] = blendGraphResults(results, graphPages, limit, 0, includeContent)
+  const [blended, graphHits] = blendGraphResults(results, graphPages, limit, vectorHits, includeContent)
 
   return {
-    mode: searchMode(tokenHits === 0, 0, graphHits),
+    mode: searchMode(tokenHits === 0, vectorHits, graphHits),
     results: blended.map(serialize),
     tokenHits,
-    vectorHits: 0,
+    vectorHits,
     graphHits,
   }
 }

@@ -29,18 +29,19 @@ describe("rankVectorPages (search.rs:802 search_by_embedding)", () => {
     const ranked = rankVectorPages([hit("a", 0, 0.5), hit("a", 1, 0.4), hit("a", 2, 0.2), hit("b", 0, 0.6)], 10)
     const tail = f(f(0.4) + f(0.2))
     const a = f(f(0.5) + Math.min(f(tail * f(0.3)), Math.max(f(1 - f(0.5)), 0)))
+    // a: 0.5 + min(0.18, 0.5) = 0.68 beats b's single 0.6 chunk
     expect(ranked.map((r) => [r.id, r.score])).toEqual([
-      ["b", f(0.6)],
       ["a", a],
+      ["b", f(0.6)],
     ])
-    expect(ranked[1].chunkText).toBe("a 0")
+    expect(ranked[0].chunkText).toBe("a 0")
   })
   it("caps the tail bonus at 1 - top, so a page never passes 1", () => {
     const ranked = rankVectorPages([hit("a", 0, 0.9), hit("a", 1, 0.9), hit("a", 2, 0.9)], 10)
     expect(ranked[0].score).toBe(f(f(0.9) + f(1 - f(0.9))))
   })
   it("ties: chunks by index, pages by id; keeps topK pages", () => {
-    const ranked = rankVectorPages([hit("c", 3, 0.5, "late"), hit("c", 1, 0.5, "early", "H"), hit("b", 0, 0.5)], 1)
+    const ranked = rankVectorPages([hit("c", 0, 0.5), hit("b", 0, 0.5)], 1)
     expect(ranked).toHaveLength(1)
     expect(ranked[0].id).toBe("b")
     const c = rankVectorPages([hit("c", 3, 0.5, "late"), hit("c", 1, 0.5, "early", "H")], 5)[0]

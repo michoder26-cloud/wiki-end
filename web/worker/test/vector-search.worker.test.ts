@@ -85,7 +85,10 @@ describe("search_project with an embedding config", () => {
     expect(embeddings.score).toBeCloseTo(1 / 61, 12)
     expect(cooking.score).toBeCloseTo(1 / 63, 12)
     expect(embeddings.vectorScore).toBe(1)
-    expect(Math.fround(retrieval.vectorScore!)).toBe(Math.fround(1 / 1.4))
+    // squared L2 of the f32 inputs (0.8 and 0.6 are not exact in f32), so about 1/1.4
+    const d = Math.fround((Math.fround(0.8) - 1) ** 2 + Math.fround(0.6) ** 2)
+    expect(Math.fround(retrieval.vectorScore!)).toBe(Math.fround(1 / (1 + d)))
+    expect(retrieval.vectorScore!).toBeCloseTo(1 / 1.4, 6)
     expect(embeddings.title).toBe("Embeddings")
     expect(embeddings.snippet).toBe("Embeddings: Dense vectors capture meaning.")
   })

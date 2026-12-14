@@ -197,3 +197,21 @@ export function wikiWalk(files: readonly WikiFile[]): WikiFile[] {
 export function cmpStr(a: string, b: string): number {
   return a === b ? 0 : byteCompare(a, b)
 }
+
+/**
+ * An f32 as serde_json prints it: the shortest decimal that reads back as the
+ * same f32 (JSON.stringify would print all the digits of the double). NaN and
+ * infinities become null, as in serde_json.
+ */
+export function f32Json(x: number): number | null {
+  const v = Math.fround(x)
+  if (!Number.isFinite(v)) return null
+  if (v === 0) return 0
+  // A shorter decimal that reads back as v is also what 6-digit rounding gives,
+  // so the search can start at 6 digits.
+  for (let p = 6; p <= 9; p++) {
+    const d = Number(v.toPrecision(p))
+    if (Math.fround(d) === v) return d
+  }
+  return v
+}

@@ -10,18 +10,30 @@ import {
   missingPageBody,
   nextFreeStem,
   pageLinks,
+  rankVectorPages,
   rebuildWikiIndex,
+  resolveTopK,
   safeMissingPageStem,
   searchPages,
   validateMissingPageContent,
   validateMissingPageTitle,
+  type PageVectorResult,
   type WikiFile,
 } from "../wiki"
+import { fetchEmbeddingWithRetry, parseEmbeddingConfig, type Fetcher } from "../embedding"
+import type { VectorStore } from "../vectors"
+import { rustTrim } from "../wiki/rust"
 import { optBool, optInt, str, type Args } from "./args"
+import { f32Array } from "./vector"
 
 interface Ctx {
   vfs: Vfs
   now: () => number
+}
+
+interface SearchCtx extends Ctx {
+  vectors: VectorStore
+  fetch: Fetcher
 }
 
 const NOT_FOUND = "No such file or directory (os error 2)"
@@ -91,11 +103,54 @@ function existingProject(vfs: Vfs, raw: string, prefix: string): string {
   return p
 }
 
-export function searchProject(ctx: Ctx, args: Args): unknown {
-  const project = existingProject(ctx.vfs, str(args, "projectPath", "search_project"), "Failed to resolve project path")
-  const query = str(args, "query", "search_project")
+/** search.rs:317 validate_query_embedding */
+function validateQueryEmbedding(v: Float32Array): Float32Array {
+  if (v.length === 0) throw "queryEmbedding must not be empty"
+  if (v.some((x) => !Number.isFinite(x))) throw "queryEmbedding must contain only finite numbers"
+  return v
+}
+
+/**
+ * search.rs:294 resolve_query_embedding: an explicit vector wins; otherwise an
+ * enabled config with endpoint and model embeds the query. A failed request
+ * only turns vectors off for this search (Rust logs and carries on).
+ */
+async function resolveQueryEmbedding(ctx: SearchCtx, args: Args, query: string): Promise<Float32Array | undefined> {
+  const op = "search_project"
+  const explicit = args.queryEmbedding
+  const rawCfg = args.embeddingConfig
+  const cfg = rawCfg === null || rawCfg === undefined ? undefined : parseEmbeddingConfig(rawCfg, "embeddingConfig", op)
+  if (explicit !== null && explicit !== undefined) return validateQueryEmbedding(f32Array(explicit, op, "queryEmbedding"))
+  if (!cfg || !cfg.enabled || rustTrim(cfg.endpoint).length === 0 || rustTrim(cfg.model).length === 0) return undefined
+  // Rust would still make the request and then fail with "query is required".
+  if (rustTrim(query).length === 0) return undefined
+  try {
+    return validateQueryEmbedding(Float32Array.from(await fetchEmbeddingWithRetry(query, cfg, 0, { fetcher: ctx.fetch })))
+  } catch (err) {
+    console.warn(`[Search] embedding disabled for this request: ${String(err)}`)
+    return undefined
+  }
+}
+
+export async function searchProject(ctx: SearchCtx, args: Args): Promise<unknown> {
+  const op = "search_project"
+  const project = existingProject(ctx.vfs, str(args, "projectPath", op), "Failed to resolve project path")
+  const query = str(args, "query", op)
   const topK = args.topK === null || args.topK === undefined ? null : optInt(args, "topK") ?? -1
-  return plain(() => searchPages(loadWikiPages(ctx.vfs, project), query, { topK, includeContent: optBool(args, "includeContent") ?? null }))
+  const includeContent = optBool(args, "includeContent") ?? null
+  const limit = plain(() => resolveTopK(topK))
+  const embedding = await resolveQueryEmbedding(ctx, args, query)
+  let vectorResults: PageVectorResult[] | undefined
+  if (embedding && rustTrim(query).length > 0) {
+    // search.rs:439, 810 — max(limit, 10) pages from max(3 x that, 30) chunks
+    const pagesWanted = Math.max(limit, 10)
+    try {
+      vectorResults = rankVectorPages(ctx.vectors.search(project, embedding, Math.max(pagesWanted * 3, 30)), pagesWanted)
+    } catch (err) {
+      console.warn(`[Search] vector search failed; falling back to keyword results: ${String(err)}`)
+    }
+  }
+  return plain(() => searchPages(loadWikiPages(ctx.vfs, project), query, { topK, includeContent, vectorResults }))
 }
 
 export function getPageLinks(ctx: Ctx, args: Args): unknown {

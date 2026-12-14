@@ -2,10 +2,14 @@
 // exactly what the upstream frontend sends (see web/design/COMMAND-SPEC.md).
 import * as history from "../history"
 import type { ChangeLog } from "../changes"
+import type { Fetcher } from "../embedding"
+import { normalizeVirtualPath } from "../paths"
+import type { VectorStore } from "../vectors"
 import type { Vfs } from "../vfs"
 import { str, type Args } from "./args"
 import * as fs from "./fs"
 import * as project from "./project"
+import * as vector from "./vector"
 import { orgToMarkdown } from "../wiki"
 import * as wiki from "./wiki"
 
@@ -13,6 +17,9 @@ export interface CommandContext {
   vfs: Vfs
   now: () => number
   changes: ChangeLog
+  vectors: VectorStore
+  /** Outbound HTTP for embedding requests (replaced by a stub in tests). */
+  fetch: Fetcher
 }
 
 export type Handler = (ctx: CommandContext, args: Args) => unknown | Promise<unknown>
@@ -38,7 +45,12 @@ export const COMMANDS: Record<string, Handler> = {
   list_directory: wrap(fs.listDirectory),
   copy_file: wrap(fs.copyFile),
   copy_directory: wrap(fs.copyDirectory),
-  delete_file: wrap(fs.deleteFile),
+  delete_file: (c, a) => {
+    const result = fs.deleteFile(fsCtx(c), a)
+    // A project's vectors lived inside its folder on the desktop.
+    c.vectors.dropUnder(normalizeVirtualPath(a.path, "delete_file"))
+    return result
+  },
   create_directory: wrap(fs.createDirectory),
   file_exists: wrap(fs.fileExists),
   get_file_modified_time: wrap(fs.getFileModifiedTime),
@@ -59,6 +71,17 @@ export const COMMANDS: Record<string, Handler> = {
   find_related_wiki_pages: (c, a) => wiki.findRelatedWikiPages(c, a),
   create_missing_wiki_page: (c, a) => wiki.createMissingWikiPage(c, a),
   rebuild_wiki_index: (c, a) => wiki.rebuildIndex(c, a),
+
+  // vectorstore.rs (v2 chunk table) and the embedding HTTP client in search.rs.
+  // vector_optimize_chunks, vector_drop_legacy and vector_legacy_row_count are
+  // answered in the browser (web/shim/core.ts).
+  vector_upsert_chunks: (c, a) => vector.upsertChunks(c, a),
+  vector_search_chunks: (c, a) => vector.searchChunks(c, a),
+  vector_delete_page: (c, a) => vector.deletePage(c, a),
+  vector_count_chunks: (c, a) => vector.countChunks(c, a),
+  vector_clear_chunks: (c, a) => vector.clearChunks(c, a),
+  embedding_fetch: (c, a) => vector.embeddingFetch(c, a),
+  embedding_fetch_batch: (c, a) => vector.embeddingFetchBatch(c, a),
 
   // file_history.rs
   get_file_history_settings: (c, a) => history.getSettings(c.vfs, projectPathOf(a, "get_file_history_settings")),
