@@ -78,7 +78,9 @@ export function normalizeWikiWritePath(path: string): string {
   if (hasDotSegment(lower)) throw "wiki.write_page cannot write hidden paths"
   if (hasParentOrPrefix(rel)) throw "wiki.write_page path must stay inside the project"
   for (const segment of rel.split("/")) validatePortablePathSegment(segment)
-  return rel
+  // The check above is case-insensitive like the desktop's disks; the web
+  // file store is not, so write into the real wiki/ folder.
+  return `wiki${rel.slice(4)}`
 }
 
 /** tools.rs:2750 normalize_workspace_write_path (messages name workspace.write_file). */

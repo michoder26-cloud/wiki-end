@@ -8,6 +8,9 @@ import type { Vfs } from "../vfs"
 import { str, strArray, type Args } from "./args"
 import { vpath } from "./fs"
 
+/** The most chunks one vector_search_chunks call returns. */
+export const MAX_VECTOR_SEARCH_TOP_K = 1000
+
 export interface VectorContext {
   vfs: Vfs
   vectors: VectorStore
@@ -92,7 +95,10 @@ export function searchChunks(ctx: VectorContext, args: Args): unknown[] {
   const op = "vector_search_chunks"
   const project = projectOf(args, op)
   const query = f32Array(args.queryEmbedding, op, "queryEmbedding")
-  const topK = usize(args, "topK", op)
+  // LanceDB takes any limit; here the top-K list is kept by insertion, so a
+  // huge limit costs CPU in the Durable Object. The app asks for at most a
+  // few hundred (search_project: max(3 x pages, 30)).
+  const topK = Math.min(usize(args, "topK", op), MAX_VECTOR_SEARCH_TOP_K)
   return ctx.vectors.search(project, query, topK).map((r) => ({ ...r, score: f32Json(r.score) }))
 }
 

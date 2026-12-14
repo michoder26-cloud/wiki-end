@@ -69,7 +69,10 @@ describe("normalize_rel_path / is_public_read_rel (tools.rs:2699-2721)", () => {
 describe("normalize_wiki_write_path (tools.rs:2723)", () => {
   it("accepts a Markdown file under wiki/", () => {
     expect(normalizeWikiWritePath(" wiki\\queries\\new-page.md ")).toBe("wiki/queries/new-page.md")
-    expect(normalizeWikiWritePath("WIKI/A.MD")).toBe("WIKI/A.MD")
+    // Desktop on Windows/macOS (case-insensitive disks) lands these in wiki/;
+    // the web file store is case-sensitive, so the folder is spelled wiki.
+    expect(normalizeWikiWritePath("WIKI/A.MD")).toBe("wiki/A.MD")
+    expect(normalizeWikiWritePath("Wiki/topics/x.md")).toBe("wiki/topics/x.md")
   })
   it("rejects every unsafe shape with the Rust message", () => {
     const inside = "wiki.write_page path must stay inside the project"

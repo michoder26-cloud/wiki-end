@@ -291,3 +291,13 @@ describe("free-plan row cost", () => {
     expect(scan.rowsRead).toBeLessThanOrEqual(94 + 30 + 2)
   })
 })
+
+describe("vector_search_chunks limits", () => {
+  it("returns at most 1000 chunks however big topK is, so one search cannot use up the CPU budget", async () => {
+    const s = fresh()
+    await call(s, "create_project", { name: "alpha", path: "/projects" })
+    await upsert(s, P, "concepts/many", chunks("concepts/many", 1100, 2))
+    const r = await search(s, P, [0.5, 0.5], 1_000_000)
+    expect(r).toHaveLength(1000)
+  })
+})
