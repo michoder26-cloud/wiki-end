@@ -18,7 +18,7 @@ const googleOnly = () => withGoogle({ OWNER_PASSWORD: "" })
 
 function call(e: TestEnv, path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers)
-  headers.set("CF-Connecting-IP", `192.0.2.${(++ipCounter % 250) + 1}`)
+  if (!headers.has("CF-Connecting-IP")) headers.set("CF-Connecting-IP", `192.0.2.${(++ipCounter % 250) + 1}`)
   return app.fetch!(new Request(ORIGIN + path, { ...init, headers, redirect: "manual" }) as never, e, {} as never) as Promise<Response>
 }
 
@@ -36,14 +36,14 @@ async function start(e: TestEnv, next = "/") {
   return { res, location, params: location.searchParams, cookie, cookiePair: cookie.split(";")[0] }
 }
 
-type TokenCall = { url: string; body: URLSearchParams }
+type TokenCall = { url: string; body: URLSearchParams; redirect?: RequestRedirect }
 function fakeGoogle(answer: (body: URLSearchParams) => Response): TokenCall[] {
   const calls: TokenCall[] = []
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input instanceof Request ? input.url : input)
     if (url !== "https://oauth2.googleapis.com/token") throw new Error(`unexpected network call to ${url}`)
     const body = new URLSearchParams(String(init?.body ?? ""))
-    calls.push({ url, body })
+    calls.push({ url, body, redirect: init?.redirect })
     return answer(body)
   })
   return calls
@@ -66,12 +66,13 @@ const goodClaims = (nonce: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 })
 
-async function finish(e: TestEnv, claims: (nonce: string) => Record<string, unknown>, next = "/") {
+async function finish(e: TestEnv, claims: (nonce: string) => Record<string, unknown>, next = "/", ip?: string) {
   const s = await start(e, next)
   const calls = fakeGoogle(() => tokenAnswer(claims(s.params.get("nonce")!)))
-  const res = await call(e, `/login/google/callback?state=${s.params.get("state")}&code=4%2Fcode-from-google`, {
-    headers: { Cookie: s.cookiePair },
-  })
+  const headers: Record<string, string> = { Cookie: s.cookiePair }
+  if (ip) headers["CF-Connecting-IP"] = ip
+  const res = await call(e, `/login/google/callback?state=${s.params.get("state")}&code=4%2Fcode-from-google`, { headers })
+  vi.restoreAllMocks()
   return { s, calls, res, html: await res.text() }
 }
 const sessionCookieOf = (res: Response) =>
@@ -181,6 +182,9 @@ describe("GET /login/google/callback", () => {
     ["an expired token", (n) => goodClaims(n, { exp: now() - 600 })],
     ["a replayed token (wrong nonce)", () => goodClaims("someone-elses-nonce")],
     ["a token with no email", (n) => goodClaims(n, { email: undefined })],
+    ["an email Google marks unverified as text", (n) => goodClaims(n, { email_verified: "false" })],
+    ["a token handed to another app (azp)", (n) => goodClaims(n, { azp: "other.apps.googleusercontent.com" })],
+    ["an audience list without azp", (n) => goodClaims(n, { aud: [CLIENT_ID, "other"] })],
   ]
   for (const [what, claims] of refused) {
     it(`refuses ${what} and sets no session`, async () => {
@@ -235,6 +239,59 @@ describe("GET /login/google/callback", () => {
     const html = await res.text()
     expect(html).toContain("invalid_client")
     expect(html).not.toContain(CLIENT_SECRET)
+  })
+
+  it("asks Google's token endpoint without following redirects (the secret is never re-sent)", async () => {
+    const { calls } = await finish(withGoogle(), (n) => goodClaims(n))
+    expect(calls[0].redirect).toBe("error")
+  })
+
+  it("does not let look-alike letters match the owner (Kelvin sign K)", async () => {
+    const e = withGoogle({ OWNER_EMAIL: "kim@example.com" })
+    const { res } = await finish(e, (n) => goodClaims(n, { email: "\u212Aim@example.com" }))
+    expect(res.status).toBe(403)
+    expect(sessionCookieOf(res)).toBeUndefined()
+  })
+
+  it("checks the Google account id when OWNER_GOOGLE_SUB is set", async () => {
+    const e = withGoogle({ OWNER_GOOGLE_SUB: "1100000000000" })
+    expect((await finish(e, (n) => goodClaims(n))).res.status).toBe(200)
+    const other = await finish(e, (n) => goodClaims(n, { sub: "2200000000000" }))
+    expect(other.res.status).toBe(403)
+    expect(sessionCookieOf(other.res)).toBeUndefined()
+  })
+
+  it("strangers' Google accounts do not lock the owner out of the password", async () => {
+    const e = withGoogle()
+    const ip = "198.51.100.77"
+    for (let i = 0; i < 12; i++) {
+      const { res } = await finish(e, (n) => goodClaims(n, { email: `stranger${i}@example.com` }), "/", ip)
+      expect(res.status).toBe(403)
+    }
+    const res = await call(e, "/login", {
+      method: "POST",
+      body: new URLSearchParams({ password: "correct horse battery staple" }),
+      headers: { Origin: ORIGIN, "CF-Connecting-IP": ip },
+    })
+    expect(res.status).toBe(303)
+  })
+
+  it("a very long next address is dropped so the flow cookie still fits", async () => {
+    const { cookie } = await start(withGoogle(), "/" + "a".repeat(3000))
+    expect(cookie.length).toBeLessThan(1000)
+    const { html, res } = await finish(withGoogle(), (n) => goodClaims(n), "/" + "a".repeat(3000))
+    expect(res.status).toBe(200)
+    expect(html).toContain('content="0;url=/"')
+  })
+
+  it("password sign-in is refused (400) when only Google is set up", async () => {
+    const res = await call(googleOnly(), "/login", {
+      method: "POST",
+      body: new URLSearchParams({ password: "anything at all here" }),
+      headers: { Origin: ORIGIN },
+    })
+    expect(res.status).toBe(400)
+    expect(sessionCookieOf(res)).toBeUndefined()
   })
 
   it("a session from Google stops working when OWNER_EMAIL changes", async () => {
