@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
 import {
-  FileText, FolderOpen, Search, Network, ClipboardCheck, Settings, ArrowLeftRight, ClipboardList, Globe, MessageSquare, Sparkles,
+  FileText, FolderOpen, Search, Network, ClipboardCheck, Settings, ArrowLeftRight, ClipboardList, Globe, MessageSquare, Sparkles, LogOut,
 } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useWikiStore } from "@/stores/wiki-store"
@@ -8,6 +8,7 @@ import { useReviewStore } from "@/stores/review-store"
 import { useResearchStore } from "@/stores/research-store"
 import { useUpdateStore, hasAvailableUpdate } from "@/stores/update-store"
 import { useTranslation } from "react-i18next"
+import { IS_WIKI_END_WEB, signOut } from "@/lib/wiki-end-web"
 import logoImg from "@/assets/logo.jpg"
 import type { WikiState } from "@/stores/wiki-store"
 import {
@@ -51,6 +52,8 @@ export function IconSidebar({ onSwitchProject }: IconSidebarProps) {
   // Daemon health check
   const [daemonStatus, setDaemonStatus] = useState<string>("starting")
   useEffect(() => {
+    // wiki-end: there is no clip server in the web build (and polling would cost a request every 30 s).
+    if (IS_WIKI_END_WEB) return
     const check = async () => {
       try {
         const { clipServerStatus } = await import("@/commands/fs")
@@ -143,6 +146,7 @@ export function IconSidebar({ onSwitchProject }: IconSidebarProps) {
         {/* Bottom: daemon status + settings + switch project */}
         <div className="flex flex-col items-center gap-1 pb-1">
           {/* Daemon status indicator */}
+          {!IS_WIKI_END_WEB && (
           <Tooltip>
             <TooltipTrigger className="flex h-6 w-6 items-center justify-center">
               <span
@@ -161,6 +165,7 @@ export function IconSidebar({ onSwitchProject }: IconSidebarProps) {
               {daemonStatus === "error" && "Clip server error. Restarting..."}
             </TooltipContent>
           </Tooltip>
+          )}
           <Tooltip>
             <TooltipTrigger
               onClick={() => setActiveView("settings")}
@@ -202,6 +207,20 @@ export function IconSidebar({ onSwitchProject }: IconSidebarProps) {
             </TooltipTrigger>
             <TooltipContent side="right">{t("nav.switchProject")}</TooltipContent>
           </Tooltip>
+          {IS_WIKI_END_WEB && (
+            <Tooltip>
+              <TooltipTrigger
+                onClick={async () => {
+                  if (!(await signOut())) window.alert(t("nav.signOutFailed"))
+                }}
+                aria-label={t("nav.signOut")}
+                className="flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent/50 hover:text-accent-foreground"
+              >
+                <LogOut className="h-5 w-5" />
+              </TooltipTrigger>
+              <TooltipContent side="right">{t("nav.signOut")}</TooltipContent>
+            </Tooltip>
+          )}
         </div>
       </div>
     </TooltipProvider>

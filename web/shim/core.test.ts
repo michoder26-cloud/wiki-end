@@ -1,0 +1,167 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { convertFileSrc, invoke, isTauri, __resetCoreShimForTests } from "./core"
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  })
+}
+
+describe("core shim: invoke", () => {
+  let fetchMock: ReturnType<typeof vi.fn>
+  let assign: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    __resetCoreShimForTests()
+    fetchMock = vi.fn()
+    assign = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+    vi.stubGlobal("location", { pathname: "/wiki/page", search: "?a=1", hash: "", assign })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("POSTs {cmd, args} to /api/invoke with the wiki-end header and resolves result", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true, result: ["a", "b"] }))
+    const result = await invoke<string[]>("list_directory", { path: "/projects/wiki", includeHidden: false })
+    expect(result).toEqual(["a", "b"])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe("/api/invoke")
+    expect(init.method).toBe("POST")
+    expect(init.credentials).toBe("same-origin")
+    expect(new Headers(init.headers).get("x-wiki-end")).toBe("1")
+    expect(new Headers(init.headers).get("content-type")).toBe("application/json")
+    expect(JSON.parse(init.body)).toEqual({
+      cmd: "list_directory",
+      args: { path: "/projects/wiki", includeHidden: false },
+    })
+  })
+
+  it("drops undefined-valued arg keys (Tauri semantics) and defaults args to {}", async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({ ok: true, result: null }))
+    await invoke("read_file", { path: "/projects/wiki/a.md", extractImages: undefined })
+    await invoke("get_file_change_queue")
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      cmd: "read_file",
+      args: { path: "/projects/wiki/a.md" },
+    })
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ cmd: "get_file_change_queue", args: {} })
+  })
+
+  it("keeps falsy results such as false and 0, and maps a missing result to null", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, result: false }))
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true, result: 0 }))
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }))
+    await expect(invoke("file_exists", { path: "/x" })).resolves.toBe(false)
+    await expect(invoke("get_file_size", { path: "/x" })).resolves.toBe(0)
+    await expect(invoke("write_file", { path: "/x", contents: "" })).resolves.toBeNull()
+  })
+
+  it("rejects with the BARE server error string (callers do String(err))", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: "File does not exist: '/projects/wiki/x.md'" }))
+    const err = await invoke("read_file", { path: "/projects/wiki/x.md" }).catch((e: unknown) => e)
+    expect(typeof err).toBe("string")
+    expect(err).toBe("File does not exist: '/projects/wiki/x.md'")
+    expect(String(err)).toBe("File does not exist: '/projects/wiki/x.md'")
+  })
+
+  it("passes a server error through even when the HTTP status is not 200", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: "Unsupported command: clip_server_status" }, 400))
+    await expect(invoke("clip_server_status")).rejects.toBe("Unsupported command: clip_server_status")
+  })
+
+  it("on HTTP 401 navigates to /login?next=<current path> and rejects with 'Not signed in'", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: false, error: "unauthorized" }, 401))
+    await expect(invoke("open_project", { path: "/projects/wiki" })).rejects.toBe("Not signed in")
+    expect(assign).toHaveBeenCalledTimes(1)
+    expect(assign).toHaveBeenCalledWith(`/login?next=${encodeURIComponent("/wiki/page?a=1")}`)
+  })
+
+  it("redirects only once when several calls get 401 at the same time", async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({}, 401))
+    const results = await Promise.allSettled([invoke("a"), invoke("b"), invoke("c")])
+    expect(results.every((r) => r.status === "rejected" && r.reason === "Not signed in")).toBe(true)
+    expect(assign).toHaveBeenCalledTimes(1)
+  })
+
+  it("does not redirect when already on the login page", async () => {
+    vi.stubGlobal("location", { pathname: "/login", search: "", hash: "", assign })
+    fetchMock.mockResolvedValue(jsonResponse({}, 401))
+    await expect(invoke("a")).rejects.toBe("Not signed in")
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it("rejects with a string when the network fails", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"))
+    const err = await invoke("list_directory", { path: "/projects" }).catch((e: unknown) => e)
+    expect(typeof err).toBe("string")
+    expect(err).toContain("Failed to fetch")
+    expect(err).toContain("list_directory")
+  })
+
+  it("rejects with a clear string when the server says the command is not supported (404/501 without JSON)", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("Not Found", { status: 404 }))
+    fetchMock.mockResolvedValueOnce(new Response("Not Implemented", { status: 501 }))
+    const e1 = await invoke("api_server_status").catch((e: unknown) => e)
+    const e2 = await invoke("clip_server_status").catch((e: unknown) => e)
+    expect(e1).toBe("'api_server_status' is not supported in the web version")
+    expect(e2).toBe("'clip_server_status' is not supported in the web version")
+  })
+
+  it("rejects with a string on a non-JSON server error", async () => {
+    fetchMock.mockResolvedValue(new Response("<html>oops</html>", { status: 500 }))
+    const err = await invoke("open_project", { path: "/projects/wiki" }).catch((e: unknown) => e)
+    expect(typeof err).toBe("string")
+    expect(err).toContain("500")
+    expect(err).toContain("open_project")
+  })
+
+  it("rejects with a string when the JSON has the wrong shape", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ hello: "world" }))
+    const err = await invoke("open_project").catch((e: unknown) => e)
+    expect(typeof err).toBe("string")
+    expect(err).toContain("open_project")
+  })
+
+  it("handles desktop-only commands in the browser without calling the server", async () => {
+    vi.stubGlobal("open", vi.fn())
+    await expect(invoke("set_close_behavior", { value: "minimize" })).resolves.toBeNull()
+    await expect(invoke("open_project_folder", { path: "/projects/wiki" })).resolves.toBeNull()
+    await expect(
+      invoke("open_path_in_project", { projectPath: "/projects/wiki", targetPath: "/projects/wiki/raw" }),
+    ).resolves.toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("open_path_in_project opens a file in a new tab through /api/file", async () => {
+    const openMock = vi.fn()
+    vi.stubGlobal("open", openMock)
+    await invoke("open_path_in_project", { projectPath: "/projects/wiki", targetPath: "raw/sources/a b.pdf" })
+    expect(openMock).toHaveBeenCalledWith(
+      `/api/file?path=${encodeURIComponent("/projects/wiki/raw/sources/a b.pdf")}`,
+      "_blank",
+      "noopener",
+    )
+  })
+})
+
+describe("core shim: convertFileSrc and isTauri", () => {
+  it("maps a virtual path to /api/file?path=<encoded>", () => {
+    expect(convertFileSrc("/projects/wiki/assets/my pic#1.png")).toBe(
+      "/api/file?path=%2Fprojects%2Fwiki%2Fassets%2Fmy%20pic%231.png",
+    )
+  })
+
+  it("encodes non-ASCII names once", () => {
+    expect(convertFileSrc("/projects/wiki/图.png")).toBe(`/api/file?path=${encodeURIComponent("/projects/wiki/图.png")}`)
+  })
+
+  it("reports that it is not running inside Tauri", () => {
+    expect(isTauri()).toBe(false)
+  })
+})
+

@@ -1,0 +1,3 @@
+# The password that protects your wiki (the web app and the MCP connection).
+# Use at least 12 characters. Changing it later signs every browser out.
+OWNER_PASSWORD=

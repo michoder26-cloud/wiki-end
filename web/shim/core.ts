@@ -1,0 +1,95 @@
+/**
+ * Browser stand-in for `@tauri-apps/api/core` (wiki-end web build only).
+ *
+ * `invoke(cmd, args)` becomes `POST /api/invoke {cmd, args}` against the
+ * wiki-end Worker. The promise settles with Tauri semantics:
+ *   - resolves with `result` (`()` on the Rust side arrives as `null`);
+ *   - rejects with a BARE STRING, because upstream callers do `String(err)`.
+ */
+import {
+  NOT_SIGNED_IN,
+  WIKI_END_HEADER,
+  __resetRedirectForTests,
+  errorToString,
+  fileUrl,
+  openInNewTab,
+  readJson,
+  redirectToLogin,
+} from "./http-client"
+
+export type InvokeArgs = Record<string, unknown>
+
+/**
+ * Commands that only make sense on a desktop and are answered in the
+ * browser without a server round trip.
+ */
+const CLIENT_COMMANDS: Record<string, (args: InvokeArgs) => unknown> = {
+  // Window close behaviour (tray vs quit) has no meaning in a tab.
+  set_close_behavior: () => null,
+  // "Show in Finder/Explorer" — there is no system file manager here.
+  open_project_folder: () => null,
+  // Opens a project file in the system app. In the browser we open files in
+  // a new tab; folders cannot be shown, so that case is a no-op.
+  open_path_in_project: (args) => {
+    const projectPath = String(args.projectPath ?? "")
+    const target = String(args.targetPath ?? "")
+    const absolute = target.startsWith("/") ? target : `${projectPath.replace(/\/+$/, "")}/${target}`
+    const last = absolute.split("/").pop() ?? ""
+    if (/^[^.].*\.[A-Za-z0-9]+$/.test(last)) openInNewTab(fileUrl(absolute))
+    return null
+  },
+}
+
+function notSupported(cmd: string): string {
+  return `'${cmd}' is not supported in the web version`
+}
+
+export async function invoke<T = unknown>(cmd: string, args: InvokeArgs = {}, _options?: unknown): Promise<T> {
+  const local = CLIENT_COMMANDS[cmd]
+  if (local) return local(args ?? {}) as T
+
+  let res: Response
+  try {
+    res = await globalThis.fetch("/api/invoke", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json", [WIKI_END_HEADER]: "1" },
+      // JSON.stringify drops keys whose value is undefined — same as Tauri.
+      body: JSON.stringify({ cmd, args: args ?? {} }),
+    })
+  } catch (err) {
+    throw `Network error while running '${cmd}': ${errorToString(err)}`
+  }
+
+  if (res.status === 401) {
+    redirectToLogin()
+    throw NOT_SIGNED_IN
+  }
+
+  const body = (await readJson(res).catch(() => undefined)) as
+    | { ok?: unknown; result?: unknown; error?: unknown }
+    | undefined
+
+  if (body && typeof body === "object" && typeof body.ok === "boolean") {
+    if (body.ok) return (body.result === undefined ? null : body.result) as T
+    throw typeof body.error === "string" ? body.error : errorToString(body.error ?? `'${cmd}' failed`)
+  }
+
+  if (res.status === 404 || res.status === 501) throw notSupported(cmd)
+  if (!res.ok) throw `Server error ${res.status} while running '${cmd}'`
+  throw `Invalid response from the server for '${cmd}'`
+}
+
+/** `convertFileSrc(path)` → a same-origin URL that serves the file's bytes. */
+export function convertFileSrc(filePath: string, _protocol?: string): string {
+  return fileUrl(filePath)
+}
+
+/** The web build never runs inside Tauri. */
+export function isTauri(): boolean {
+  return false
+}
+
+export function __resetCoreShimForTests(): void {
+  __resetRedirectForTests()
+}

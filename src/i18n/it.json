@@ -28,6 +28,8 @@
     "settings": "Impostazioni",
     "settingsShortcut": " (Cmd/Ctrl+,)",
     "switchProject": "Cambia progetto",
+    "signOut": "Esci",
+    "signOutFailed": "Impossibile uscire. Controlla la connessione e riprova.",
     "updateAvailable": "Aggiornamento disponibile",
     "updateAvailableSuffix": " · aggiorna"
   },

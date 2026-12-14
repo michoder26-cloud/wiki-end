@@ -2,6 +2,7 @@ import type { LlmConfig } from "@/stores/wiki-store"
 import { isAzureOpenAiEndpoint } from "@/lib/azure-openai"
 import { getProviderConfig, type RequestOverrides } from "./llm-providers"
 import { getHttpFetch, isFetchNetworkError } from "./tauri-fetch"
+import { networkErrorHint } from "./wiki-end-web"
 import { countReasoningCharsInLine, extractReasoningTextFromLine } from "./reasoning-detector"
 
 export type { ChatMessage, ContentBlock, RequestOverrides } from "./llm-providers"
@@ -307,7 +308,7 @@ export async function streamChat(
       // wrong endpoint, CORS preflight rejection, etc. All webviews
       // collapse this class of failure into an opaque error — point
       // users at the likely cause (endpoint / key / connectivity).
-      onError(new Error(`Network error reaching ${providerConfig.url}. Check endpoint URL, API key, and connectivity.`))
+      onError(new Error(`Network error reaching ${providerConfig.url}. Check endpoint URL, API key, and connectivity.${networkErrorHint()}`))
       return
     }
     onError(err instanceof Error ? err : new Error(String(err)))

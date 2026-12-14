@@ -28,6 +28,8 @@
     "settings": "Settings",
     "settingsShortcut": " (Cmd/Ctrl+,)",
     "switchProject": "Switch Project",
+    "signOut": "Sign out",
+    "signOutFailed": "Could not sign out. Check your connection and try again.",
     "updateAvailable": "Update available",
     "updateAvailableSuffix": " · update"
   },

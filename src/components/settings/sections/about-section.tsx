@@ -9,6 +9,7 @@ import { useUpdateStore, hasAvailableUpdate } from "@/stores/update-store"
 import { checkForUpdates, toLatestReleaseUrl } from "@/lib/update-check"
 import { saveUpdateCheckState } from "@/lib/project-store"
 import { useAppDialog } from "@/stores/app-dialog-store"
+import { IS_WIKI_END_WEB } from "@/lib/wiki-end-web"
 
 interface ApiHealth {
   enabled?: boolean
@@ -147,6 +148,8 @@ export function AboutSection() {
       </div>
 
       {/* ── Update check card ──────────────────────────────────── */}
+      {/* wiki-end: the web build updates when its owner redeploys, so no desktop release check. */}
+      {!IS_WIKI_END_WEB && (
       <div className="space-y-3 rounded-md border p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -204,6 +207,7 @@ export function AboutSection() {
           {t("settings.sections.about.autoCheck")}
         </label>
       </div>
+      )}
 
       <div className="rounded-md border p-4 text-sm">
         <div className="font-medium">LLM Wiki</div>

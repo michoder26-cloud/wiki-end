@@ -20,6 +20,7 @@ import { WelcomeScreen } from "@/components/project/welcome-screen"
 import { CreateProjectDialog } from "@/components/project/create-project-dialog"
 import type { WikiProject } from "@/types/wiki"
 import { useAppDialog } from "@/stores/app-dialog-store"
+import { IS_WIKI_END_WEB } from "@/lib/wiki-end-web"
 
 function applyDocumentZoom(level: number) {
   document.documentElement.style.fontSize = `${BASE_FONT_SIZE_PX * level}px`
@@ -220,6 +221,8 @@ function App() {
   // first interaction. Silent on failure; the UI in Settings → About
   // lets the user retry manually.
   useEffect(() => {
+    // wiki-end: the web build updates when its owner redeploys; no desktop release check.
+    if (IS_WIKI_END_WEB) return
     let cancelled = false
     const timer = setTimeout(async () => {
       if (cancelled) return

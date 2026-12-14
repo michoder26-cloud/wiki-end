@@ -28,6 +28,8 @@
     "settings": "Настройки",
     "settingsShortcut": " (Cmd/Ctrl+,)",
     "switchProject": "Сменить проект",
+    "signOut": "Выйти",
+    "signOutFailed": "Не удалось выйти. Проверьте подключение и попробуйте ещё раз.",
     "updateAvailable": "Доступно обновление",
     "updateAvailableSuffix": " · обновление"
   },

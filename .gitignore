@@ -49,3 +49,10 @@ pnpm-debug.log*
 # Brainstorm assets (not tracked in source control)
 .superpowers/
 .claude/
+
+# wiki-end (web build)
+dist-web/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example

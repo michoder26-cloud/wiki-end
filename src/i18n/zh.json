@@ -28,6 +28,8 @@
     "settings": "设置",
     "settingsShortcut": " (Cmd/Ctrl+,)",
     "switchProject": "切换项目",
+    "signOut": "退出登录",
+    "signOutFailed": "无法退出登录。请检查网络连接后重试。",
     "updateAvailable": "有可用更新",
     "updateAvailableSuffix": " · 有更新"
   },
