@@ -1,4 +1,5 @@
 import { useRef, useEffect, useCallback, useMemo, useState } from "react"
+import { IS_WIKI_END_WEB } from "@/lib/wiki-end-web"
 import { useTranslation } from "react-i18next"
 import { convertFileSrc, invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
@@ -1534,7 +1535,8 @@ export function ChatPanel() {
         <GeneratedOutputsPanel
           outputs={generatedOutputPreviews}
           onOpen={openGeneratedOutputModal}
-          onOpenDirectory={project ? openGeneratedOutputDirectory : undefined}
+          // wiki-end: a browser cannot open a folder in the system file manager.
+          onOpenDirectory={project && !IS_WIKI_END_WEB ? openGeneratedOutputDirectory : undefined}
           onClose={closeGeneratedOutputsPanel}
         />
       )}
