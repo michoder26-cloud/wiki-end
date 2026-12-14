@@ -8,7 +8,7 @@
 // the virtual project path (`/projects/<name>`).
 import type { ChangeLog } from "../changes"
 import { readCache } from "../commands/fs"
-import { loadWikiPages } from "../commands/wiki"
+import { loadWikiPages, vectorPagesFor, type SearchCtx } from "../commands/wiki"
 import { recordFileVersion } from "../history"
 import { baseName, byteCompare, extOf, isWithin, normalizeVirtualPath, parentOf } from "../paths"
 import { osMessage, type Vfs } from "../vfs"
@@ -50,6 +50,9 @@ export interface AgentToolContext {
   vfs: Vfs
   now: () => number
   changes: ChangeLog
+  /** For wiki.search with vectors; the command table always passes both. */
+  vectors?: SearchCtx["vectors"]
+  fetch?: SearchCtx["fetch"]
 }
 
 /** types.rs AgentReference as serde writes it (None fields left out). */
@@ -100,14 +103,20 @@ function requiredString(input: Input, key: string, tool: string): string {
 
 // ---- wiki.search (tools.rs:942 run_wiki_search) ----
 
-function wikiSearch(ctx: AgentToolContext, project: string, input: Input) {
+async function wikiSearch(ctx: AgentToolContext, project: string, input: Input, embeddingConfig: unknown) {
   const query = toolQuery(input, "wiki.search")
   const topK = toolTopK(input)
   const includeContent = input.includeContent === true
+  // The desktop reads the embedding settings from its app state; in the web
+  // build the browser sends them with the call (tools.rs:942 run_wiki_search).
+  const vectorResults =
+    ctx.vectors && ctx.fetch && embeddingConfig !== undefined && embeddingConfig !== null
+      ? await vectorPagesFor(ctx as SearchCtx, project, query, topK, { embeddingConfig }).catch(() => undefined)
+      : undefined
   const pages = loadWikiPages(ctx.vfs, project)
   let search
   try {
-    search = searchPages(pages, query, { topK, includeContent })
+    search = searchPages(pages, query, { topK, includeContent, vectorResults })
   } catch (e) {
     throw e instanceof Error ? e.message : e
   }
@@ -360,10 +369,17 @@ const BROWSER_SIDE: Record<string, string> = {
   "deep_research.run": "deep_research.run is not available in the web version.",
 }
 
-export function runAgentTool(ctx: AgentToolContext, project: string, tool: string, input: Input, skillIds: readonly string[]): unknown {
+export function runAgentTool(
+  ctx: AgentToolContext,
+  project: string,
+  tool: string,
+  input: Input,
+  skillIds: readonly string[],
+  embeddingConfig?: unknown,
+): unknown {
   switch (tool) {
     case "wiki.search":
-      return wikiSearch(ctx, project, input)
+      return wikiSearch(ctx, project, input, embeddingConfig)
     case "wiki.read_page":
       return wikiReadPage(ctx, project, input)
     case "source.search":

@@ -29,6 +29,7 @@ function harness(opts: {
   skills?: unknown[]
   web?: Array<{ title: string; url: string; snippet: string; source: string }>
   missingServer?: boolean
+  embeddingConfig?: unknown
 }): Harness {
   const emitted: Harness["emitted"] = []
   const calls: Harness["calls"] = []
@@ -94,6 +95,7 @@ function harness(opts: {
     },
     uuid: () => `uuid-${++ids}`,
     now: () => 1700000000000,
+    ...("embeddingConfig" in opts ? { embeddingConfig: () => opts.embeddingConfig } : {}),
   }
   const commands = createAgentCommands(deps)
   return {
@@ -149,6 +151,25 @@ describe("agent_start_turn_stream: a search → final turn", () => {
     ])
     const toolCall = h.invokes.find((i) => i.cmd === "agent_tool")
     expect(toolCall?.args).toEqual({ projectPath: "/projects/wiki", tool: "wiki.search", input: { query: "alpha", topK: 5, includeContent: false } })
+  })
+
+  it("sends the embedding settings with wiki.search only, so the server can search by meaning", async () => {
+    const cfg = { enabled: true, endpoint: "https://e.example/v1/embeddings", apiKey: "", model: "m" }
+    const h = harness({
+      replies: [
+        '{"action":"tool","tool":"wiki.search","query":"alpha"}',
+        '{"action":"tool","tool":"graph.search","query":"beta"}',
+        '{"action":"final","answer":"ok"}',
+      ],
+      tools: { "wiki.search": wikiSearch([ALPHA]), "graph.search": () => ({ references: [] }) },
+      embeddingConfig: cfg,
+    })
+    await h.commands.agent_start_turn_stream(startArgs({ message: "alpha?" }))
+    await h.commands.settled()
+    const calls = h.invokes.filter((i) => i.cmd === "agent_tool")
+    expect(calls.find((c) => c.args.tool === "wiki.search")?.args.embeddingConfig).toEqual(cfg)
+    const graph = calls.find((c) => c.args.tool === "graph.search")
+    if (graph) expect("embeddingConfig" in graph.args).toBe(false)
   })
 
   it("calls the LLM with one system + one user message, reasoning off and 8192 max tokens", async () => {

@@ -31,7 +31,7 @@ interface Ctx {
   now: () => number
 }
 
-interface SearchCtx extends Ctx {
+export interface SearchCtx extends Ctx {
   vectors: VectorStore
   fetch: Fetcher
 }
@@ -139,18 +139,33 @@ export async function searchProject(ctx: SearchCtx, args: Args): Promise<unknown
   const topK = args.topK === null || args.topK === undefined ? null : optInt(args, "topK") ?? -1
   const includeContent = optBool(args, "includeContent") ?? null
   const limit = plain(() => resolveTopK(topK))
-  const embedding = await resolveQueryEmbedding(ctx, args, query)
-  let vectorResults: PageVectorResult[] | undefined
-  if (embedding && rustTrim(query).length > 0) {
-    // search.rs:439, 810 — max(limit, 10) pages from max(3 x that, 30) chunks
-    const pagesWanted = Math.max(limit, 10)
-    try {
-      vectorResults = rankVectorPages(ctx.vectors.search(project, embedding, Math.max(pagesWanted * 3, 30)), pagesWanted)
-    } catch (err) {
-      console.warn(`[Search] vector search failed; falling back to keyword results: ${String(err)}`)
-    }
-  }
+  const vectorResults = await vectorPagesFor(ctx, project, query, limit, args)
   return plain(() => searchPages(loadWikiPages(ctx.vfs, project), query, { topK, includeContent, vectorResults }))
+}
+
+/**
+ * The meaning-based half of search_project (search.rs:294-315, 439, 802-852):
+ * embed the query (or take `queryEmbedding`), then rank pages from the
+ * project's chunks. Undefined when vectors are off or anything fails, so the
+ * caller keeps its keyword results. Also used by the chat agent's wiki.search.
+ */
+export async function vectorPagesFor(
+  ctx: SearchCtx,
+  project: string,
+  query: string,
+  limit: number,
+  args: Args,
+): Promise<PageVectorResult[] | undefined> {
+  const embedding = await resolveQueryEmbedding(ctx, args, query)
+  if (!embedding || rustTrim(query).length === 0) return undefined
+  // max(limit, 10) pages from max(3 x that, 30) chunks
+  const pagesWanted = Math.max(limit, 10)
+  try {
+    return rankVectorPages(ctx.vectors.search(project, embedding, Math.max(pagesWanted * 3, 30)), pagesWanted)
+  } catch (err) {
+    console.warn(`[Search] vector search failed; falling back to keyword results: ${String(err)}`)
+    return undefined
+  }
 }
 
 export function getPageLinks(ctx: Ctx, args: Args): unknown {

@@ -25,5 +25,5 @@ export function agentTool(ctx: AgentToolContext, args: Args) {
   // Rust reads fields with Value::get, which finds nothing on a non-object.
   const input: Input = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? (raw as Input) : {}
   const skillIds = args.skillIds === undefined || args.skillIds === null ? [] : strArray(args, "skillIds", "agent_tool")
-  return runAgentTool(ctx, project, tool, input, skillIds)
+  return runAgentTool(ctx, project, tool, input, skillIds, args.embeddingConfig)
 }

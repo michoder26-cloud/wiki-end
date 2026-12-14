@@ -188,6 +188,7 @@ async function browserCommands() {
     streamChat: llm.streamChat,
     webSearch: (query, maxResults) => search.webSearch(query, store.useWikiStore.getState().searchApiConfig, maxResults),
     resolveProject: (projectId) => resolveOpenProject(store.useWikiStore.getState().project, projectId),
+    embeddingConfig: () => store.useWikiStore.getState().embeddingConfig,
     uuid: randomId,
     now: () => Date.now(),
   })

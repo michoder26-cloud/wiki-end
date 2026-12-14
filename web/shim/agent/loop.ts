@@ -74,6 +74,12 @@ export interface AgentRuntimeDeps {
   /** Runs the browser's configured web search (src/lib/web-search.ts `webSearch`). */
   webSearch(query: string, maxResults: number): Promise<WebSearchResultLike[]>
   uuid(): string
+  /**
+   * The app's embedding settings (wiki-store `embeddingConfig`). The desktop
+   * agent reads them from its app state; here they go with each wiki.search
+   * call so the server can add meaning-based matches.
+   */
+  embeddingConfig?(): unknown
 }
 
 export interface RunTurnOptions {
@@ -290,6 +296,10 @@ async function runTool(state: TurnState, tool: string, input: Json): Promise<unk
   const args: Record<string, unknown> = { projectPath: opts.projectPath, tool, input }
   // The server resolves the active skills itself from the ids the user picked.
   if (tool === "skill.read_file") args.skillIds = state.request.skills
+  if (tool === "wiki.search" && deps.embeddingConfig) {
+    const cfg = deps.embeddingConfig()
+    if (cfg !== undefined && cfg !== null) args.embeddingConfig = cfg
+  }
   return deps.invoke("agent_tool", args)
 }
 
