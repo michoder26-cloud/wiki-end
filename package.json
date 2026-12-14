@@ -83,7 +83,7 @@
   "cloudflare": {
     "bindings": {
       "OWNER_PASSWORD": {
-        "description": "The password for your wiki. At least 12 characters. You type it to open the wiki and to connect Claude."
+        "description": "The password for your wiki. At least 12 characters. You type it to open the wiki and to connect Claude. You can add Google sign-in later (see the README)."
       },
       "WIKI": {
         "description": "Stores your wiki pages and files (a Durable Object with SQLite storage)."

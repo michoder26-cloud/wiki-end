@@ -1,3 +1,11 @@
 # The password that protects your wiki (the web app and the MCP connection).
 # Use at least 12 characters. Changing it later signs every browser out.
 OWNER_PASSWORD=
+
+# Optional: Sign in with Google (see README, "Sign in with Google").
+# All three are needed; without OWNER_EMAIL Google sign-in stays off.
+# For local tests, add http://localhost:8787/login/google/callback as a
+# redirect URI in Google Cloud (Google allows plain http only for localhost).
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+OWNER_EMAIL=

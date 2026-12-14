@@ -95,6 +95,26 @@ npx wrangler secret put OWNER_PASSWORD
 
 Open the address Wrangler prints, for example `https://wiki-end.<your-subdomain>.workers.dev`, and sign in with your password.
 
+#### Sign in with Google (optional, recommended)
+
+Instead of a password, or next to it, you can sign in with your Google account. Only the one Google address you choose gets in. Google sign-in is free. You set it up once, in about 10 minutes:
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) and sign in with your Google account. Create a project when it asks (any name, for example `wiki-end`).
+2. Go to **Google Auth Platform** ([direct link](https://console.cloud.google.com/auth/overview)) and click **Get started**. Enter an app name (for example `My wiki`), your email as the support email and as the contact email. For **Audience** choose **External**. You can leave the app in **Testing**; under **Audience → Test users**, add your own Google address.
+3. Open **Clients** and click **Create client**. Choose **Web application**. Under **Authorized redirect URIs**, add your wiki's address followed by `/login/google/callback`, for example `https://wiki-end.<your-subdomain>.workers.dev/login/google/callback`. It must match exactly. Click **Create**.
+4. Google now shows the **Client ID** and the **Client secret**. Copy both right away: Google shows the full secret only this once. (If you lose it, open the client, click **Add secret** and use the new one.)
+5. Save the three settings in your Worker. Each command asks for the value, so it never shows up on screen or in your shell history:
+
+   ```sh
+   npx wrangler secret put GOOGLE_CLIENT_ID
+   npx wrangler secret put GOOGLE_CLIENT_SECRET
+   npx wrangler secret put OWNER_EMAIL      # the Google address that may sign in
+   ```
+
+6. Open your wiki. The sign-in page now shows **Sign in with Google**. A new redirect address can take a few minutes to start working at Google.
+
+Google sign-in stays off until all three settings are there: without `OWNER_EMAIL`, anyone with a Google account could sign in. With Google set up, `OWNER_PASSWORD` is optional. If you keep it, the password still works as a second way in; to turn it off, run `npx wrangler secret delete OWNER_PASSWORD`. Changing `OWNER_EMAIL` or the password signs out every browser.
+
 #### Try it on your computer first
 
 ```sh
@@ -111,7 +131,7 @@ Your MCP address is your wiki's address followed by `/mcp`, for example `https:/
 - **claude.ai:** Settings → Connectors → Add custom connector, then paste the address.
 - **Claude Code:** `claude mcp add --transport http wiki-end https://wiki-end.<your-subdomain>.workers.dev/mcp`
 
-Claude opens your wiki's sign-in page. Enter your password, choose read-only or read and write, and allow access. So far this has been tested with a standalone OAuth client, not yet from claude.ai.
+Claude opens your wiki's sign-in page. Sign in with Google or your password, choose read-only or read and write, and allow access. So far this has been tested with a standalone OAuth client, not yet from claude.ai.
 
 ### Free plan limits
 
@@ -126,7 +146,8 @@ wiki-end is built to stay within the Workers Free plan:
 
 ### Security
 
-- One owner password. Wrong guesses are limited per network, and a browser you signed in with before has its own limit, so a stranger guessing passwords cannot lock you out of it.
+- One owner: either one Google account (`OWNER_EMAIL`, an address Google has verified) or one owner password, or both. Wrong guesses are limited per network, and a browser you signed in with before has its own limit, so a stranger guessing passwords cannot lock you out of it.
+- Google sign-in uses the authorization code flow with PKCE, a one-time state and a nonce, kept in a short-lived signed cookie. Your wiki checks Google's answer itself (issuer, your client ID, expiry, nonce and the email) and never shows the client secret or a token in a page.
 - MCP tokens are tied to your wiki's address. Write access is a separate scope, and you can untick it.
 - Uploaded files can never run code on your wiki's origin: HTML opens in a sandbox with no cookies and no access to your data.
 - The app pages send a strict Content Security Policy.
