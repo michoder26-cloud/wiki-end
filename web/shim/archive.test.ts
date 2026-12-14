@@ -59,6 +59,10 @@ function fakeServer(initial: Record<string, string | Uint8Array> = {}) {
         dirs.add(path)
         addParents(path)
         return null
+      case "delete_file":
+        for (const k of [...files.keys()]) if (k === path || k.startsWith(path + "/")) files.delete(k)
+        for (const k of [...dirs]) if (k === path || k.startsWith(path + "/")) dirs.delete(k)
+        return null
       default:
         throw `unexpected command ${cmd}`
     }
@@ -97,6 +101,27 @@ async function zipWithRawName(rawName: string, base: Record<string, string>): Pr
     }
   }
   if (hits !== 2) throw new Error(`expected the name twice (local + central), found ${hits}`)
+  return bytes
+}
+
+/** A ZIP whose entry `name` claims to be `claimed` bytes when expanded (a zip bomb lies like this). */
+async function zipWithLyingSize(entries: Record<string, string>, name: string, claimed: number): Promise<Uint8Array> {
+  const zip = new JSZip()
+  for (const [n, c] of Object.entries(entries)) zip.file(n, c)
+  const bytes = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE" })
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const target = new TextEncoder().encode(name)
+  let patched = 0
+  for (let i = 0; i + 46 < bytes.length; i++) {
+    const sig = view.getUint32(i, true)
+    const nameAt = sig === 0x04034b50 ? i + 30 : sig === 0x02014b50 ? i + 46 : -1
+    if (nameAt < 0) continue
+    const nameLen = view.getUint16(i + (sig === 0x04034b50 ? 26 : 28), true)
+    if (nameLen !== target.length || !target.every((b, k) => bytes[nameAt + k] === b)) continue
+    view.setUint32(i + (sig === 0x04034b50 ? 22 : 24), claimed, true)
+    patched++
+  }
+  if (patched !== 2) throw new Error(`expected 2 headers for ${name}, patched ${patched}`)
   return bytes
 }
 
@@ -266,5 +291,54 @@ describe("import_project_archive", () => {
     )
     expect(typeof err).toBe("string")
     expect(err).not.toBe("")
+  })
+
+  it("stops a ZIP whose entries lie about their size, and leaves the destination as it was", async () => {
+    const archive = await zipWithLyingSize({ "wiki/index.md": "# i", "wiki/big.md": "y".repeat(50_000) }, "wiki/big.md", 10)
+    const server = fakeServer({ "/uploads/u1/w.zip": archive })
+    const { d } = deps(server, { maxExpandedBytes: 1000 })
+    await expect(importProjectArchive({ archivePath: "/uploads/u1/w.zip", destination: "/projects/c" }, d)).rejects.toBe(
+      "Project archive exceeds 4 GB expanded limit",
+    )
+    expect([...server.files.keys()].filter((k) => k.startsWith("/projects/c"))).toEqual([])
+    expect(server.dirs.has("/projects/c")).toBe(false)
+  })
+
+  it("refuses a file larger than the web store's 25 MB limit, honest or lying, before writing it", async () => {
+    const honest = await zipOf({ "wiki/index.md": "# i", "wiki/big.md": "z".repeat(3000) })
+    const lying = await zipWithLyingSize({ "wiki/index.md": "# i", "wiki/big.md": "z".repeat(3000) }, "wiki/big.md", 5)
+    for (const archive of [honest, lying]) {
+      const server = fakeServer({ "/uploads/u1/w.zip": archive, "/projects/c/.keep": "" })
+      server.files.delete("/projects/c/.keep") // an empty folder that already exists
+      const { d } = deps(server, { maxEntryBytes: 1000 })
+      await expect(importProjectArchive({ archivePath: "/uploads/u1/w.zip", destination: "/projects/c" }, d)).rejects.toBe(
+        "Archive file is too large for the web version (at most 25 MB per file): wiki/big.md",
+      )
+      expect([...server.files.keys()].filter((k) => k.startsWith("/projects/c/"))).toEqual([])
+      expect(server.dirs.has("/projects/c")).toBe(true) // it existed before, so it stays (empty)
+    }
+  })
+
+  it("removes what it wrote when a write fails partway", async () => {
+    const archive = await zipOf({ "wiki/index.md": "# i", "wiki/a.md": "a", "wiki/b.md": "b" })
+    const server = fakeServer({ "/uploads/u1/w.zip": archive })
+    const realInvoke = server.invoke
+    const { d } = deps(server, {
+      invoke: async (cmd, args = {}) => {
+        if (cmd === "write_file_base64" && String(args.path).endsWith("/b.md")) throw "disk full"
+        return realInvoke(cmd, args)
+      },
+    })
+    await expect(importProjectArchive({ archivePath: "/uploads/u1/w.zip", destination: "/projects/c" }, d)).rejects.toBe("disk full")
+    expect([...server.files.keys()].filter((k) => k.startsWith("/projects/c"))).toEqual([])
+  })
+
+  it("leaves out the desktop's LanceDB vector folder, which the web version cannot use", async () => {
+    const archive = await zipOf({ "wiki/index.md": "# i", ".llm-wiki/lancedb/chunks.lance/data.bin": "v", ".llm-wiki/state.json": "{}" })
+    const server = fakeServer({ "/uploads/u1/w.zip": archive })
+    const { d } = deps(server)
+    await importProjectArchive({ archivePath: "/uploads/u1/w.zip", destination: "/projects/c" }, d)
+    const written = [...server.files.keys()].filter((k) => k.startsWith("/projects/c")).sort()
+    expect(written).toEqual(["/projects/c/.llm-wiki/state.json", "/projects/c/wiki/index.md"])
   })
 })

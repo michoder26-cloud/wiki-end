@@ -22,10 +22,17 @@ export interface ArchiveDeps {
   /** Test hooks; the desktop limits are the defaults. */
   maxEntries?: number
   maxExpandedBytes?: number
+  maxEntryBytes?: number
 }
 
 const MAX_ARCHIVE_ENTRIES = 100_000
 const MAX_ARCHIVE_BYTES = 4 * 1024 * 1024 * 1024
+/** The web store's per-file limit (web/worker/src/vfs.ts MAX_FILE_BYTES); the desktop has none. */
+const MAX_ENTRY_BYTES = 25 * 1024 * 1024
+const TOO_BIG = "Project archive exceeds 4 GB expanded limit"
+const entryTooBig = (rel: string) => `Archive file is too large for the web version (at most 25 MB per file): ${rel}`
+/** The desktop's LanceDB folder: the web version keeps vectors in its own store, so these files are dead weight. */
+const isLanceDb = (rel: string) => rel === ".llm-wiki/lancedb" || rel.startsWith(".llm-wiki/lancedb/")
 const PARALLEL = 4
 
 type FileNode = { name: string; path: string; is_dir: boolean; children?: FileNode[] }
@@ -132,6 +139,7 @@ export async function importProjectArchive(args: Record<string, unknown>, deps: 
   }
   const maxEntries = deps.maxEntries ?? MAX_ARCHIVE_ENTRIES
   const maxBytes = deps.maxExpandedBytes ?? MAX_ARCHIVE_BYTES
+  const maxEntryBytes = deps.maxEntryBytes ?? MAX_ENTRY_BYTES
 
   const raw = await deps.fetchBytes(archivePath).catch((e) => {
     throw asString(e)
@@ -158,9 +166,14 @@ export async function importProjectArchive(args: Record<string, unknown>, deps: 
     const parts = safeParts(original)
     if (!parts) throw `Unsafe archive path: ${original}`
     const rel = parts.join("/")
+    if (isLanceDb(rel)) continue
     if (rel === "wiki/index.md" && !entry.dir) hasIndex = true
-    expanded += internals._data?.uncompressedSize ?? 0
-    if (expanded > maxBytes) throw "Project archive exceeds 4 GB expanded limit"
+    // Declared sizes are only a first check: a zip bomb can lie about them,
+    // so inflateCapped counts the real bytes too.
+    const declared = internals._data?.uncompressedSize ?? 0
+    if (!entry.dir && declared > maxEntryBytes) throw entryTooBig(rel)
+    expanded += declared
+    if (expanded > maxBytes) throw TOO_BIG
     plan.push({ entry, rel })
   }
   if (!hasIndex) throw "Archive is not an LLM Wiki project (wiki/index.md is missing)"
@@ -176,16 +189,72 @@ export async function importProjectArchive(args: Record<string, unknown>, deps: 
   }
   await deps.invoke("create_directory", { path: destination })
 
-  const dirs = plan.filter((p) => p.entry.dir)
-  for (const { rel } of dirs) await deps.invoke("create_directory", { path: `${destination}/${rel}` })
-  const files = plan.filter((p) => !p.entry.dir)
-  await inBatches(files, async ({ entry, rel }) => {
-    const bytes = await entry.async("uint8array")
-    await deps
-      .invoke("write_file_base64", { path: `${destination}/${rel}`, base64: toBase64(bytes) })
-      .catch((e) => {
-        throw asString(e)
-      })
-  })
+  const budget = { left: maxBytes }
+  try {
+    const dirs = plan.filter((p) => p.entry.dir)
+    for (const { rel } of dirs) await deps.invoke("create_directory", { path: `${destination}/${rel}` })
+    const files = plan.filter((p) => !p.entry.dir)
+    await inBatches(files, async ({ entry, rel }) => {
+      const bytes = await inflateCapped(entry, rel, maxEntryBytes, budget)
+      await deps.invoke("write_file_base64", { path: `${destination}/${rel}`, base64: toBase64(bytes) })
+    })
+  } catch (e) {
+    // Leave the destination as it was (missing, or empty), so the import can
+    // simply be tried again; the desktop writes to a temp folder for this.
+    await deps.invoke("delete_file", { path: destination }).catch(() => {})
+    if (exists === true) await deps.invoke("create_directory", { path: destination }).catch(() => {})
+    throw asString(e)
+  }
   return destination
+}
+
+/** JSZip's StreamHelper (jszip/lib/stream/StreamHelper.js); not in its .d.ts. */
+interface InflateStream {
+  on(event: "data", cb: (chunk: Uint8Array) => void): InflateStream
+  on(event: "error", cb: (e: unknown) => void): InflateStream
+  on(event: "end", cb: () => void): InflateStream
+  resume(): InflateStream
+  pause(): InflateStream
+}
+
+/**
+ * Expands one entry, counting the real bytes as they come out, and stops as
+ * soon as the entry or the whole archive goes over its limit. (JSZip only
+ * compares with the declared size after inflating everything.)
+ */
+function inflateCapped(entry: JSZip.JSZipObject, rel: string, maxEntryBytes: number, budget: { left: number }): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const chunks: Uint8Array[] = []
+    let size = 0
+    let done = false
+    const stop = (err: string) => {
+      if (done) return
+      done = true
+      stream.pause()
+      reject(err)
+    }
+    const stream = (entry as unknown as { internalStream(type: "uint8array"): InflateStream }).internalStream("uint8array")
+    stream
+      .on("data", (chunk: Uint8Array) => {
+        if (done) return
+        size += chunk.length
+        budget.left -= chunk.length
+        if (size > maxEntryBytes) return stop(entryTooBig(rel))
+        if (budget.left < 0) return stop(TOO_BIG)
+        chunks.push(chunk)
+      })
+      .on("error", (e: unknown) => stop(asString(e) || `Could not read ${rel} from the archive`))
+      .on("end", () => {
+        if (done) return
+        done = true
+        const out = new Uint8Array(size)
+        let at = 0
+        for (const c of chunks) {
+          out.set(c, at)
+          at += c.length
+        }
+        resolve(out)
+      })
+      .resume()
+  })
 }
