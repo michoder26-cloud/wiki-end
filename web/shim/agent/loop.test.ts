@@ -293,6 +293,20 @@ describe("loop branches", () => {
     expect(events(h, "toolEnd")[1].output).toBe("1 result(s), 0 new, mode=hybrid, tokenHits=1, vectorHits=0, graphHits=0")
   })
 
+  it("the same path under another kind is a new reference", async () => {
+    const h = harness({
+      replies: ['{"action":"tool","tool":"wiki.search","query":"a"}', '{"action":"tool","tool":"graph.search","query":"a"}', '{"action":"final","answer":"x"}'],
+      tools: {
+        "wiki.search": wikiSearch([ALPHA]),
+        "graph.search": () => [{ ...ALPHA, kind: "graph", snippet: "matched entity; 1 related link(s)" }],
+      },
+    })
+    await h.commands.agent_start_turn_stream(startArgs({ message: "q" }))
+    await h.commands.settled()
+    expect(events(h, "referenceAdded").map((e) => e.reference.kind)).toEqual(["wiki", "graph"])
+    expect(events(h, "toolEnd")[1].output).toBe("1 result(s), 1 new")
+  })
+
   it("smart mode: two retrievals in a row without new evidence force the final step", async () => {
     const h = harness({
       replies: ['{"action":"tool","tool":"wiki.search","query":"a"}', '{"action":"tool","tool":"wiki.search","query":"b"}', '{"action":"tool","tool":"wiki.search","query":"c"}', '{"action":"final","answer":"x"}'],
