@@ -292,6 +292,43 @@ describe("free-plan row cost", () => {
   })
 })
 
+describe("vector search memory cache (free plan: 5M row reads a day)", () => {
+  type Cost = { rowsRead: number; rowsWritten: number }
+  const cost = (s: Stub) => runInDurableObject(s, (o: WikiStore) => ({ ...(o.vectors.lastCost as Cost) }))
+  const pages = (h: Hit[]) => h.map((x) => `${x.page_id}#${x.chunk_index}`)
+
+  it("a repeat search reads only the top hits' texts, not every stored row again", async () => {
+    const s = fresh()
+    for (let p = 0; p < 10; p++) await upsert(s, P, `p${p}`, chunks(`p${p}`, 20, 16, p * 20))
+    const first = await search(s, P, emb(3, 16), 5)
+    const firstCost = await cost(s)
+    const again = await search(s, P, emb(3, 16), 5)
+    const againCost = await cost(s)
+    expect(pages(again)).toEqual(pages(first))
+    expect(firstCost.rowsRead).toBeGreaterThanOrEqual(200)
+    expect(againCost.rowsRead).toBeLessThanOrEqual(5 + 2)
+  })
+
+  it("never serves old results after an upsert, a page delete, a clear or a folder delete", async () => {
+    const s = fresh()
+    await call(s, "create_project", { name: "alpha", path: "/projects" })
+    await upsert(s, P, "a", chunks("a", 3, 4, 0))
+    await upsert(s, Q, "q", chunks("q", 3, 4, 0))
+    await search(s, P, emb(0, 4), 10) // fills the cache
+    await search(s, Q, emb(0, 4), 10)
+    await upsert(s, P, "b", chunks("b", 2, 4, 9))
+    expect(pages(await search(s, P, emb(9, 4), 10))).toContain("b#0")
+    await call(s, "vector_delete_page", { projectPath: P, pageId: "b" })
+    expect(pages(await search(s, P, emb(9, 4), 10)).some((x) => x.startsWith("b#"))).toBe(false)
+    await call(s, "vector_clear_chunks", { projectPath: P })
+    expect(await search(s, P, emb(0, 4), 10)).toEqual([])
+    expect(await search(s, Q, emb(0, 4), 10)).toHaveLength(3)
+    await call(s, "create_project", { name: "beta", path: "/projects" })
+    await call(s, "delete_file", { path: Q })
+    expect(await search(s, Q, emb(0, 4), 10)).toEqual([])
+  })
+})
+
 describe("vector_search_chunks limits", () => {
   it("returns at most 1000 chunks however big topK is, so one search cannot use up the CPU budget", async () => {
     const s = fresh()

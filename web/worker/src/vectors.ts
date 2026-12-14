@@ -86,9 +86,38 @@ export function validatePageId(pageId: string): void {
 
 type Row = Record<string, SqlStorageValue>
 
+/**
+ * Vectors kept in the object's memory between searches, so a search does not
+ * read every chunk row again (the free plan allows 5M row reads a day). The
+ * object has 128 MB in all, so only this much is kept; bigger projects are
+ * scanned from SQLite each time, as before.
+ */
+export const VECTOR_CACHE_MAX_BYTES = 32 * 1024 * 1024
+
+interface CachedProject {
+  dim: number
+  bytes: number
+  rows: Array<{ page: string; idx: number; v: Float32Array }>
+}
+
 export class VectorStore {
   /** Rows read and written by the last public call (for tests and the cost notes). */
   lastCost: RowCost = { rowsRead: 0, rowsWritten: 0 }
+  private readonly cache = new Map<string, CachedProject>()
+  private cacheBytes = 0
+
+  private forget(project?: string): void {
+    if (project === undefined) {
+      this.cache.clear()
+      this.cacheBytes = 0
+      return
+    }
+    const c = this.cache.get(project)
+    if (c) {
+      this.cacheBytes -= c.bytes
+      this.cache.delete(project)
+    }
+  }
 
   constructor(private readonly storage: DurableObjectStorage) {
     const sql = storage.sql
@@ -134,6 +163,7 @@ export class VectorStore {
    * Callers have validated the page id, the dimensions and the empty case.
    */
   upsertPage(project: string, pageId: string, chunks: readonly ChunkInput[], dim: number): void {
+    this.forget(project)
     this.begin()
     const stored = this.dimOf(project)
     if (stored !== null && stored !== dim) {
@@ -170,6 +200,7 @@ export class VectorStore {
 
   /** vectorstore.rs:680 */
   deletePage(project: string, pageId: string): void {
+    this.forget(project)
     this.begin()
     this.run("DELETE FROM vector_chunks WHERE project = ? AND page_id = ?", project, pageId)
   }
@@ -182,6 +213,7 @@ export class VectorStore {
 
   /** vectorstore.rs:760 — like dropping the table: the dimension is forgotten too. */
   clear(project: string): void {
+    this.forget(project)
     this.begin()
     this.storage.transactionSync(() => {
       this.run("DELETE FROM vector_chunks WHERE project = ?", project)
@@ -194,6 +226,7 @@ export class VectorStore {
    * deletes them. Here they are dropped for every project at or below `path`.
    */
   dropUnder(path: string): void {
+    this.forget()
     this.begin()
     const lo = `${path}/`
     const hi = `${path}0` // '0' follows '/' in byte order
@@ -225,11 +258,7 @@ export class VectorStore {
       return byPage !== 0 ? byPage > 0 : a.idx > b.idx
     }
     const best: Cand[] = [] // nearest first, at most topK
-    const cursor = this.sql.exec("SELECT page_id, chunk_index, vector FROM vector_chunks WHERE project = ?", project)
-    for (const row of cursor.raw()) {
-      const buf = row[2] as ArrayBuffer
-      if (buf.byteLength !== dim * 4) continue
-      const v = new Float32Array(buf) // a view, no copy
+    const consider = (page: string, idx: number, v: Float32Array) => {
       let sum = 0
       for (let i = 0; i < dim; i++) {
         const diff = v[i] - query[i]
@@ -237,15 +266,43 @@ export class VectorStore {
       }
       let d = Math.fround(sum)
       if (Number.isNaN(d)) d = Number.POSITIVE_INFINITY
-      if (best.length === topK && d > best[topK - 1].d) continue
-      const cand: Cand = { d, page: row[0] as string, idx: Number(row[1]) }
-      if (best.length === topK && !worse(best[topK - 1], cand)) continue
+      if (best.length === topK && d > best[topK - 1].d) return
+      const cand: Cand = { d, page, idx }
+      if (best.length === topK && !worse(best[topK - 1], cand)) return
       let at = best.length
       while (at > 0 && worse(best[at - 1], cand)) at--
       best.splice(at, 0, cand)
       if (best.length > topK) best.pop()
     }
-    this.lastCost.rowsRead += cursor.rowsRead
+
+    const cached = this.cache.get(project)
+    if (cached && cached.dim === dim) {
+      for (const r of cached.rows) consider(r.page, r.idx, r.v)
+    } else {
+      this.forget(project)
+      // Keep copies while scanning, unless the project is too big to keep.
+      let keep: CachedProject | null = { dim, bytes: 0, rows: [] }
+      const room = VECTOR_CACHE_MAX_BYTES - this.cacheBytes
+      const cursor = this.sql.exec("SELECT page_id, chunk_index, vector FROM vector_chunks WHERE project = ?", project)
+      for (const row of cursor.raw()) {
+        const buf = row[2] as ArrayBuffer
+        if (buf.byteLength !== dim * 4) continue
+        const v = new Float32Array(buf) // a view, no copy
+        const page = row[0] as string
+        const idx = Number(row[1])
+        consider(page, idx, v)
+        if (keep) {
+          keep.bytes += buf.byteLength + page.length * 2 + 32
+          if (keep.bytes > room) keep = null
+          else keep.rows.push({ page, idx, v: new Float32Array(v) })
+        }
+      }
+      this.lastCost.rowsRead += cursor.rowsRead
+      if (keep) {
+        this.cache.set(project, keep)
+        this.cacheBytes += keep.bytes
+      }
+    }
 
     return best.map((c) => {
       const [text] = this.run(
