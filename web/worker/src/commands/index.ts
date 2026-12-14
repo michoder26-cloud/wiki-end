@@ -7,6 +7,7 @@ import { str, type Args } from "./args"
 import * as fs from "./fs"
 import * as project from "./project"
 import { orgToMarkdown } from "../wiki"
+import { parseWebSearchArgs, webSearch } from "../websearch"
 import * as wiki from "./wiki"
 
 export interface CommandContext {
@@ -95,6 +96,12 @@ export const COMMANDS: Record<string, Handler> = {
     }
     const since = raw === null || raw === undefined ? null : raw
     return c.changes.since(projectPathOf(a, "get_external_changes"), since)
+  },
+
+  // external_search.rs: the Durable Object makes the request the browser cannot (CORS).
+  web_search: (_c, a) => {
+    const { query, config, maxResults } = parseWebSearchArgs(a)
+    return webSearch(query, config, maxResults, (url, init) => fetch(url, init))
   },
 
   // Desktop-only status commands that never reject in Tauri (lib.rs:39-62).
