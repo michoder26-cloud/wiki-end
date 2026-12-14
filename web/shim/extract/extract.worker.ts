@@ -11,6 +11,10 @@ interface Request {
   path: string
 }
 
+// Tells the page the script loaded: from now on a crash is the document's
+// fault, and the page must not run the same job again on its own thread.
+self.postMessage({ ready: true })
+
 self.onmessage = async (event: MessageEvent<Request>) => {
   try {
     const text = await extractZipDocument(event.data.bytes, event.data.path)

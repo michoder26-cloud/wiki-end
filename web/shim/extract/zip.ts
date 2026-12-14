@@ -100,8 +100,74 @@ export function readCentralDirectory(bytes: Uint8Array): ZipEntryInfo[] {
   return out
 }
 
+const MB = 1024 * 1024
+/** Real (inflated) bytes one entry may expand to; a zip bomb lies about its declared size. */
+export const MAX_ZIP_ENTRY_BYTES = 256 * MB
+/** Real bytes all reads from one document may expand to (the desktop's EPUB limit). */
+export const MAX_ZIP_TOTAL_BYTES = 512 * MB
+
+export interface ZipLimits {
+  maxEntryBytes?: number
+  maxTotalBytes?: number
+}
+
+/** JSZip's StreamHelper (jszip/lib/stream/StreamHelper.js); not in its .d.ts. */
+interface InflateStream {
+  on(event: "data", cb: (chunk: Uint8Array) => void): InflateStream
+  on(event: "error", cb: (e: unknown) => void): InflateStream
+  on(event: "end", cb: () => void): InflateStream
+  resume(): InflateStream
+  pause(): InflateStream
+}
+
+const LIMIT = Symbol("zip limit")
+type LimitError = { [LIMIT]: true; message: string }
+const limitError = (message: string): LimitError => ({ [LIMIT]: true, message })
+const isLimitError = (e: unknown): e is LimitError => typeof e === "object" && e !== null && LIMIT in e
+
+/** Inflates one entry, counting the real bytes, and stops at the limits. */
+function inflateCapped(file: JSZip.JSZipObject, name: string, maxEntry: number, budget: { left: number; max: number }) {
+  return new Promise<Uint8Array>((resolve, reject) => {
+    const chunks: Uint8Array[] = []
+    let size = 0
+    let done = false
+    const stop = (e: unknown) => {
+      if (done) return
+      done = true
+      stream.pause()
+      reject(e)
+    }
+    const stream = (file as unknown as { internalStream(type: "uint8array"): InflateStream }).internalStream("uint8array")
+    stream
+      .on("data", (chunk) => {
+        if (done) return
+        size += chunk.length
+        budget.left -= chunk.length
+        if (size > maxEntry) return stop(limitError(`Zip entry '${name}' expands past the ${Math.floor(maxEntry / MB)} MB safety limit`))
+        if (budget.left < 0) return stop(limitError(`Zip document expands past the ${Math.floor(budget.max / MB)} MB safety limit`))
+        chunks.push(chunk)
+      })
+      .on("error", stop)
+      .on("end", () => {
+        if (done) return
+        done = true
+        const out = new Uint8Array(size)
+        let at = 0
+        for (const c of chunks) {
+          out.set(c, at)
+          at += c.length
+        }
+        resolve(out)
+      })
+      .resume()
+  })
+}
+
 /** Opens a zip. Rejects with a plain string (the caller adds its Rust prefix). */
-export async function openZip(bytes: Uint8Array): Promise<ZipArchive> {
+export async function openZip(bytes: Uint8Array, limits: ZipLimits = {}): Promise<ZipArchive> {
+  const maxEntry = limits.maxEntryBytes ?? MAX_ZIP_ENTRY_BYTES
+  const maxTotal = limits.maxTotalBytes ?? MAX_ZIP_TOTAL_BYTES
+  const budget = { left: maxTotal, max: maxTotal }
   let entries: ZipEntryInfo[]
   let zip: JSZip
   try {
@@ -116,8 +182,11 @@ export async function openZip(bytes: Uint8Array): Promise<ZipArchive> {
     const f = zip.file(name)
     if (!f) return null
     try {
-      return await f.async("uint8array")
-    } catch {
+      return await inflateCapped(f, name, maxEntry, budget)
+    } catch (e) {
+      // A size limit stops the whole extraction; a damaged entry reads as
+      // missing, like Rust's read_zip_file.
+      if (isLimitError(e)) throw e.message
       return null
     }
   }
