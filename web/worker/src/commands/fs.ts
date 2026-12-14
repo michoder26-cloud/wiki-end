@@ -35,8 +35,8 @@ export function vpath(input: unknown, op: string): string {
 const cachePathFor = (p: string) => `${parentOf(p)}/.cache/${baseName(p)}.txt`
 const cacheFormatPathFor = (p: string) => `${cachePathFor(p)}.parser`
 
-/** fs.rs:186-203 */
-function readCache(vfs: Vfs, p: string): string | null {
+/** fs.rs:186-203 (read_preprocessed_cache, also used by the agent's source.search). */
+export function readCache(vfs: Vfs, p: string): string | null {
   const cachePath = cachePathFor(p)
   if (OFFICE_EXTS.includes(extOf(p))) {
     try {
