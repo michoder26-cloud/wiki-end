@@ -1001,7 +1001,7 @@
         "copied": "Copied"
       },
       "mineru": {
-        "webNote": "In the web version, the Cloud backend does not work yet: mineru.net refuses calls from other websites. A local MinerU server works only if it allows calls from this site (CORS). Without MinerU, PDFs are read in your browser.",
+        "webNote": "In the web version, Cloud parsing goes through your wiki-end server, because mineru.net does not accept calls straight from the browser. Files up to 25 MB can be sent. A local MinerU server works only if it allows calls from this site (CORS). Without MinerU, PDFs are read in your browser.",
         "title": "MinerU PDF Parser",
         "description": "Use MinerU cloud or a self-hosted local service for higher quality PDF parsing (tables, formulas, complex layouts). Default uses built-in pdfium extraction.",
         "privacyNotice": "When enabled, PDF contents are uploaded to MinerU cloud for parsing. Do not enable this for sensitive documents unless you accept that.",
