@@ -208,6 +208,14 @@ describe("core shim: invoke", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("/api/file?path=%2Fuploads%2Fi%2Fw.zip")
   })
 
+  it("rejects anytxt_search with a string that explains the web version cannot search this computer", async () => {
+    const err = await invoke("anytxt_search", { query: "x", config: {}, maxResults: 5 }).catch((e: unknown) => e)
+    expect(typeof err).toBe("string")
+    expect(err).toMatch(/AnyTXT/)
+    expect(err).toMatch(/web version/i)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it("open_path_in_project opens a file in a new tab through /api/file", async () => {
     const openMock = vi.fn()
     vi.stubGlobal("open", openMock)

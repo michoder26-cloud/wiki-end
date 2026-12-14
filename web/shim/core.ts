@@ -66,6 +66,15 @@ const CLIENT_COMMANDS: Record<string, (args: InvokeArgs) => unknown> = {
   codex_cli_kill: () => null,
   // Path of the bundled stdio MCP server; the web build serves MCP itself.
   mcp_server_entry_path: mcpEntryPath,
+  // AnyTXT Searcher indexes the disks of the owner's own computer through a
+  // local service (127.0.0.1:9920). A cloud site cannot reach it, and the
+  // browser refuses the call (no CORS / private-network permission).
+  anytxt_search: () => {
+    throw (
+      "AnyTXT search is not available in the web version: AnyTXT is a program on your own computer, " +
+      "and a website cannot search your computer's disks. Upload the files you need as sources instead."
+    )
+  },
   // Project ZIP export/import: built and read in the browser (archive.ts).
   export_project_archive: (args) => exportProjectArchive(args, archiveDeps()),
   import_project_archive: (args) => importProjectArchive(args, archiveDeps()),
