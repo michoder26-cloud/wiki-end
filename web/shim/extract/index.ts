@@ -6,9 +6,11 @@
  */
 import { extractDocx } from "./docx"
 import { extractEpub } from "./epub"
+import { extractMobi } from "./mobi"
 import { extractOdfText } from "./odf"
 import { extractPdfText, type PdfjsModule } from "./pdf"
 import { extractPptx } from "./pptx"
+import { extractRtf } from "./rtf"
 import { extractSpreadsheet } from "./sheet"
 
 /** fs.rs OFFICE_EXTS: the cache for these needs the `.txt.parser` marker. */
@@ -16,6 +18,8 @@ export const OFFICE_EXTS = ["doc", "docx", "docm", "ppt", "pps", "pot", "pptx", 
 export const OFFICE_CACHE_FORMAT = "anydoc-0.1.6-v1"
 
 type ZipExtractor = (bytes: Uint8Array, path: string) => Promise<string>
+
+// (rtf and mobi are not zips, but they share this table: no pdf.js, safe in a Worker.)
 
 /**
  * Formats with a browser parser. The macro-enabled and show variants are the
@@ -34,6 +38,15 @@ const ZIP_EXTRACTORS: Record<string, ZipExtractor> = {
   odt: extractOdfText,
   odp: extractOdfText,
   epub: extractEpub,
+  mobi: extractMobi,
+  rtf: async (bytes, path) => extractRtf(bytes, path),
+}
+
+/** Office formats with no browser parser (binary OLE formats and XLSB). The server's message is kept. */
+const LEGACY_EXTS = new Set(OFFICE_EXTS.filter((e) => !(e in ZIP_EXTRACTORS)))
+
+export function isLegacyFormat(path: string): boolean {
+  return LEGACY_EXTS.has(extOf(path))
 }
 
 export const EXTRACTABLE_EXTS = new Set(["pdf", ...Object.keys(ZIP_EXTRACTORS)])
@@ -60,7 +73,7 @@ function isCompoundFile(bytes: Uint8Array): boolean {
   return bytes.length >= 8 && bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0 && bytes[4] === 0xa1 && bytes[5] === 0xb1
 }
 
-/** Extractors that need no pdf.js (safe to run in a Web Worker). */
+/** Every extractor except PDF: needs no pdf.js, so it can run in a Web Worker. */
 export async function extractZipDocument(bytes: Uint8Array, path: string): Promise<string> {
   const ext = extOf(path)
   const extractor = ZIP_EXTRACTORS[ext]

@@ -63,10 +63,10 @@ const cmds = createExtractCommands({ loadPdfjs: async () => lib, runInWorker: fa
 
 describe("isExtractable", () => {
   it("covers the formats the browser can read", () => {
-    for (const p of ["a.pdf", "a.DOCX", "a.docm", "a.pptx", "a.ppsx", "a.xlsx", "a.xlsm", "a.ods", "a.odt", "a.odp", "a.epub"]) {
+    for (const p of ["a.pdf", "a.DOCX", "a.docm", "a.pptx", "a.ppsx", "a.xlsx", "a.xlsm", "a.ods", "a.odt", "a.odp", "a.epub", "a.rtf", "a.mobi"]) {
       expect(isExtractable(`/x/${p}`)).toBe(true)
     }
-    for (const p of ["a.md", "a.txt", "a.org", "a.png", "a.xlsb", "noext"]) expect(isExtractable(`/x/${p}`)).toBe(false)
+    for (const p of ["a.md", "a.txt", "a.org", "a.png", "a.xlsb", "a.doc", "a.xls", "a.ppt", "noext"]) expect(isExtractable(`/x/${p}`)).toBe(false)
   })
 })
 
