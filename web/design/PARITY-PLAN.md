@@ -46,4 +46,4 @@ Commands the app calls that had no web answer (found by scanning every `invoke("
 
 Still open after the current branches:
 - MinerU cloud through the server: mineru.net refuses browser calls (checked 2026-12-14: preflight from another origin gets 403 with no CORS header). A server command could upload the PDF, poll the task and hand back the result ZIP for the browser to unpack.
-- Chat panel "open generated output directory" button: hide on the web (it targets a folder).
+- (done) Chat panel "open generated output directory" button hidden on the web.
