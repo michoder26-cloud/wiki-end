@@ -53,3 +53,10 @@ export function remoteMcpInfo(origin: string): { url: string; claudeCodeCommand:
   const url = `${origin.replace(/\/+$/, "")}/mcp`
   return { url, claudeCodeCommand: `claude mcp add --transport http wiki-end ${url}` }
 }
+
+/** Providers that start a program on the desktop machine (claude, codex) cannot run on the web. */
+const LOCAL_PROGRAM_PROVIDERS = new Set(["claude-code", "codex-cli"])
+
+export function webUsableProviders<T extends { provider: string }>(presets: T[], isWeb = IS_WIKI_END_WEB): T[] {
+  return isWeb ? presets.filter((p) => !LOCAL_PROGRAM_PROVIDERS.has(p.provider)) : presets
+}

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { useWikiStore, type LlmConfig, type ProviderOverride, type ReasoningConfig, type ReasoningMode } from "@/stores/wiki-store"
 import { availableLlmPresets, findLlmPreset, type LlmPreset } from "../llm-presets"
+import { webUsableProviders } from "@/lib/wiki-end-web"
 import { ContextSizeSelector } from "../context-size-selector"
 import { disabledLlmConfig, resolveConfig } from "../preset-resolver"
 import { normalizeEndpoint } from "@/lib/endpoint-normalizer"
@@ -65,7 +66,8 @@ export function LlmProviderSection() {
 
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [savedId, setSavedId] = useState<string | null>(null)
-  const presets = useMemo(() => availableLlmPresets(customLlmPresets), [customLlmPresets])
+  // wiki-end: the CLI providers start local programs, so the web build leaves them out.
+  const presets = useMemo(() => webUsableProviders(availableLlmPresets(customLlmPresets)), [customLlmPresets])
 
   function toggleExpand(id: string) {
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))

@@ -54,3 +54,12 @@ describe("web-only settings and remote MCP", () => {
     expect(remoteMcpInfo("https://wiki.example.test/").url).toBe("https://wiki.example.test/mcp")
   })
 })
+
+describe("AI providers that run local programs", () => {
+  it("drops the Claude Code and Codex CLI providers on the web only", async () => {
+    const { webUsableProviders } = await import("./wiki-end-web")
+    const presets = [{ provider: "anthropic" }, { provider: "claude-code" }, { provider: "codex-cli" }, { provider: "custom" }]
+    expect(webUsableProviders(presets, true).map((p) => p.provider)).toEqual(["anthropic", "custom"])
+    expect(webUsableProviders(presets, false)).toEqual(presets)
+  })
+})
