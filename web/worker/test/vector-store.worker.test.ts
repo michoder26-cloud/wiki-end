@@ -233,6 +233,11 @@ describe("two projects never mix", () => {
     expect((await search(s, P, emb(0), 50)).map((h) => h.page_id)).toEqual(["shared-id", "shared-id", "shared-id"])
     // beta has its own dimension (4) while alpha keeps 8
     expect(await search(s, Q, emb(0, 4), 50)).toHaveLength(3)
+    // a third project with alpha's dimension: its chunks must not show up in alpha's search
+    const R = "/projects/gamma"
+    await upsert(s, R, "only-gamma", chunks("only-gamma", 2))
+    expect((await search(s, P, emb(0), 50)).map((h) => h.page_id)).toEqual(["shared-id", "shared-id", "shared-id"])
+    expect((await search(s, R, emb(0), 50)).map((h) => h.page_id)).toEqual(["only-gamma", "only-gamma"])
     await call(s, "vector_delete_page", { projectPath: P, pageId: "shared-id" })
     expect(await count(s, P)).toBe(0)
     expect(await count(s, Q)).toBe(3)
