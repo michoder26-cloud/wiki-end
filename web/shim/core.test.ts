@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { convertFileSrc, invoke, isTauri, __resetCoreShimForTests } from "./core"
+import { convertFileSrc, invoke, isTauri, __resetCoreShimForTests, __setArchiveDepsForTests } from "./core"
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -176,6 +176,36 @@ describe("core shim: invoke", () => {
     expect(typeof err).toBe("string")
     expect(err).toContain("https://wiki.example.test/mcp")
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("export_project_archive reads the project through /api/invoke and downloads a ZIP", async () => {
+    const downloads: string[] = []
+    __setArchiveDepsForTests({ download: (name) => void downloads.push(name) })
+    try {
+      fetchMock.mockImplementation(async (_url: string, init: { body: string }) => {
+        const { cmd } = JSON.parse(init.body)
+        if (cmd === "list_directory") {
+          return jsonResponse({ ok: true, result: [{ name: "a.md", path: "/projects/wiki/a.md", is_dir: false }] })
+        }
+        if (cmd === "read_file_as_base64") return jsonResponse({ ok: true, result: { base64: "eA==", mimeType: "text/markdown" } })
+        return jsonResponse({ ok: false, error: `unexpected ${cmd}` })
+      })
+      await expect(
+        invoke("export_project_archive", { projectPath: "/projects/wiki", destination: "/uploads/i/wiki.llmwiki.zip" }),
+      ).resolves.toBeNull()
+      expect(downloads).toEqual(["wiki.llmwiki.zip"])
+    } finally {
+      __setArchiveDepsForTests(null)
+    }
+  })
+
+  it("import_project_archive reads the uploaded ZIP through /api/file and reports a bad file as a string", async () => {
+    fetchMock.mockResolvedValue(new Response("not a zip", { status: 200 }))
+    const err = await invoke("import_project_archive", { archivePath: "/uploads/i/w.zip", destination: "/projects/c" }).catch(
+      (e: unknown) => e,
+    )
+    expect(typeof err).toBe("string")
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/file?path=%2Fuploads%2Fi%2Fw.zip")
   })
 
   it("open_path_in_project opens a file in a new tab through /api/file", async () => {

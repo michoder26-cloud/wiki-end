@@ -16,6 +16,7 @@ import {
   readJson,
   redirectToLogin,
 } from "./http-client"
+import { exportProjectArchive, importProjectArchive, type ArchiveDeps } from "./archive"
 
 export type InvokeArgs = Record<string, unknown>
 
@@ -65,6 +66,9 @@ const CLIENT_COMMANDS: Record<string, (args: InvokeArgs) => unknown> = {
   codex_cli_kill: () => null,
   // Path of the bundled stdio MCP server; the web build serves MCP itself.
   mcp_server_entry_path: mcpEntryPath,
+  // Project ZIP export/import: built and read in the browser (archive.ts).
+  export_project_archive: (args) => exportProjectArchive(args, archiveDeps()),
+  import_project_archive: (args) => importProjectArchive(args, archiveDeps()),
   // "Show in Finder/Explorer" — there is no system file manager here.
   open_project_folder: () => null,
   // Opens a project file in the system app. In the browser we open files in
@@ -77,6 +81,46 @@ const CLIENT_COMMANDS: Record<string, (args: InvokeArgs) => unknown> = {
     if (/^[^.].*\.[A-Za-z0-9]+$/.test(last)) openInNewTab(fileUrl(absolute))
     return null
   },
+}
+
+async function fetchFileBytes(virtualPath: string): Promise<Uint8Array> {
+  let res: Response
+  try {
+    res = await globalThis.fetch(fileUrl(virtualPath), { credentials: "same-origin", headers: { [WIKI_END_HEADER]: "1" } })
+  } catch (err) {
+    throw `Network error while reading ${virtualPath}: ${errorToString(err)}`
+  }
+  if (res.status === 401) {
+    redirectToLogin()
+    throw NOT_SIGNED_IN
+  }
+  if (!res.ok) throw `Could not read ${virtualPath} (HTTP ${res.status})`
+  return new Uint8Array(await res.arrayBuffer())
+}
+
+/** Hands the finished file to the browser as a download. */
+function downloadBytes(fileName: string, bytes: Uint8Array): void {
+  const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "application/zip" })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement("a")
+  a.href = url
+  a.download = fileName
+  a.rel = "noopener"
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+let archiveDepsOverride: Partial<ArchiveDeps> | null = null
+
+function archiveDeps(): ArchiveDeps {
+  return { invoke: (cmd, args) => invoke(cmd, args), fetchBytes: fetchFileBytes, download: downloadBytes, ...archiveDepsOverride }
+}
+
+/** Tests replace the download step (there is no DOM in the test runner). */
+export function __setArchiveDepsForTests(deps: Partial<ArchiveDeps> | null): void {
+  archiveDepsOverride = deps
 }
 
 function notSupported(cmd: string): string {
