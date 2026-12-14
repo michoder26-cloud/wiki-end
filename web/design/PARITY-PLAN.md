@@ -43,7 +43,8 @@ Commands the app calls that had no web answer (found by scanning every `invoke("
 | read_file / preprocess_file for PDF, Office, e-book; extract_and_save_pdf_images_cmd, extract_and_save_office_images_cmd | browser (`web/shim/extract/`, wired in core.ts cac5924) | done (merged 2cd1d43); legacy .doc/.xls/.ppt/.xlsb still not readable |
 | vector_upsert_chunks, vector_search_chunks, vector_delete_page, vector_count_chunks, vector_clear_chunks, embedding_fetch, embedding_fetch_batch (+ vector branches of search_project) | server (`web/worker/src/vectors.ts`, `embedding.ts`) | done (merged); chat wiki.search uses it too (d2afedd) |
 | Desktop-only settings screens | hidden or replaced on the web (c38b88d); MinerU cloud in the server still to do | done, browser-checked |
+| MinerU cloud PDF parsing (src/lib/mineru.ts through the http shim) | server relay `POST /api/relay` (`web/worker/src/relay.ts`, allow-list `relay-rules.ts`) | done (ad63ebc); tested against a fake MinerU only, never the real service (no key, calls cost money); the settings note still says Cloud does not work |
 
 Still open after the current branches:
-- MinerU cloud through the server: mineru.net refuses browser calls (checked 2026-12-14: preflight from another origin gets 403 with no CORS header). A server command could upload the PDF, poll the task and hand back the result ZIP for the browser to unpack.
+- (done, ad63ebc) MinerU cloud through the server: mineru.net refuses browser calls (checked 2026-12-14: preflight from another origin gets 403 with no CORS header). The Worker now relays exactly the MinerU addresses; the browser still unpacks the ZIP. Open: a try with a real MinerU token, and the settings note text (src/i18n `settings.sections.mineru.webNote`).
 - (done) Chat panel "open generated output directory" button hidden on the web.
