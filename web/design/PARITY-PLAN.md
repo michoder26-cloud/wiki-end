@@ -37,7 +37,7 @@ Commands the app calls that had no web answer (found by scanning every `invoke("
 | set_proxy_env, vector_optimize_chunks, vector_drop_legacy, vector_legacy_row_count, claude_cli_*, codex_cli_*, mcp_server_entry_path | browser (`web/shim/core.ts`) | done (28cd6d1) |
 | export_project_archive, import_project_archive | browser (`web/shim/archive.ts`) | done (3e24bfb) |
 | anytxt_search | browser: clear message, AnyTXT is a program on the owner's computer | done (e7a05d4) |
-| web_search | server, branch `parity-websearch` | in progress |
+| web_search | server (`web/worker/src/websearch.ts`) | done (96f987e, merged 98b32e4); not yet tried against a real search service |
 | agent_start_turn_stream, agent_start_turn, agent_cancel_turn | browser, branch `parity-agent-loop` | in progress |
 | agent_list_skills (+ agent_load_skills, agent_tool) | server, branch `parity-agent-server` | in progress |
 | read_file / preprocess_file for PDF, Office, e-book; extract_and_save_pdf_images_cmd, extract_and_save_office_images_cmd | browser, branch `parity-extract` | in progress |
