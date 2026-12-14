@@ -28,3 +28,18 @@ The owner's goal: every LLM Wiki desktop feature in the web build, self-hosted o
 - Upstream files stay unchanged unless there is no other way; web-only code lives in `web/`.
 - Tests first; each new safeguard gets a mutation check; skills used are named in the report.
 - Nothing is pushed or deployed without the owner's OK.
+
+## Progress (2026-12-14)
+Commands the app calls that had no web answer (found by scanning every `invoke("…")` in `src/`, 68 commands in all, plus one multi-line call), and who handles each:
+
+| Command(s) | Where | Status |
+|---|---|---|
+| set_proxy_env, vector_optimize_chunks, vector_drop_legacy, vector_legacy_row_count, claude_cli_*, codex_cli_*, mcp_server_entry_path | browser (`web/shim/core.ts`) | done (28cd6d1) |
+| export_project_archive, import_project_archive | browser (`web/shim/archive.ts`) | done (3e24bfb) |
+| anytxt_search | browser: clear message, AnyTXT is a program on the owner's computer | done (e7a05d4) |
+| web_search | server, branch `parity-websearch` | in progress |
+| agent_start_turn_stream, agent_start_turn, agent_cancel_turn | browser, branch `parity-agent-loop` | in progress |
+| agent_list_skills (+ agent_load_skills, agent_tool) | server, branch `parity-agent-server` | in progress |
+| read_file / preprocess_file for PDF, Office, e-book; extract_and_save_pdf_images_cmd, extract_and_save_office_images_cmd | browser, branch `parity-extract` | in progress |
+| vector_upsert_chunks, vector_search_chunks, vector_delete_page, vector_count_chunks, vector_clear_chunks, embedding_fetch, embedding_fetch_batch (+ vector branches of search_project) | server, branch `parity-vector` | in progress |
+| Desktop-only settings screens (general, network, source watch, scheduled import, API server, MinerU, clipper) | under review | in progress |
