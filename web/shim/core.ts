@@ -45,7 +45,25 @@ function mcpEntryPath(): never {
   )
 }
 
+/**
+ * The chat agent loop runs in the browser (web/shim/agent, port of
+ * src-tauri/src/agent/runtime.rs); its tools call the server. Loaded on
+ * first use: the agent imports this module, so a static import would be a
+ * cycle at load time.
+ */
+function agentCommand(cmd: string) {
+  return async (args: InvokeArgs): Promise<unknown> => {
+    const { AGENT_COMMANDS } = await import("./agent/index")
+    return AGENT_COMMANDS[cmd](args)
+  }
+}
+
 const CLIENT_COMMANDS: Record<string, (args: InvokeArgs) => unknown> = {
+  // Chat agent: agent_start_turn_stream / agent_start_turn / agent_cancel_turn.
+  // agent_list_skills stays a server command.
+  agent_start_turn_stream: agentCommand("agent_start_turn_stream"),
+  agent_start_turn: agentCommand("agent_start_turn"),
+  agent_cancel_turn: agentCommand("agent_cancel_turn"),
   // Window close behaviour (tray vs quit) has no meaning in a tab.
   set_close_behavior: () => null,
   // The desktop sets HTTP(S)_PROXY for its own Rust HTTP calls. A browser

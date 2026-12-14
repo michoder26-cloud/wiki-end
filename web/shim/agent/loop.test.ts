@@ -225,7 +225,7 @@ describe("loop branches", () => {
     expect(String(h.calls[2].messages[0].content)).toContain("The retrieval phase is complete. No tools are available now.")
     expect(userText(h.calls[2])).toContain("Completed tool observations:\n1. wiki.search:")
     expect(events(h, "messageDelta")).toEqual([{ type: "messageDelta", text: "Final from evidence." }])
-    expect(h.types().at(-1)).toBe("done")
+    expect(h.types().slice(-1)[0]).toBe("done")
   })
 
   it("a used-up retrieval budget forces the final step; a tool reply then lists the references", async () => {
@@ -355,6 +355,25 @@ describe("loop branches", () => {
     expect(events(h, "toolEnd").map((e) => e.output)).toEqual(["1 skill(s) available", "read Cover:refs/a.md\nline one line two"])
   })
 
+  it("skill.read_file sends the turn's requested skill ids, not the server's sorted list", async () => {
+    // The server de-duplicates and sorts loaded skills by id; agent_tool
+    // expects skillIds = request.skills as the user sent them.
+    const skill = (id: string) => ({ id, name: id, description: "d", source: "project", location: "l", root: "r", body: "b" })
+    const h = harness({
+      replies: ['{"action":"tool","tool":"skill.read_file","skill":"zeta","path":"refs/a.md"}', '{"action":"final","answer":"ok"}'],
+      skills: [skill("alpha"), skill("zeta")],
+      tools: { "skill.read_file": () => ({ skill: "zeta", path: "refs/a.md", content: "x" }) },
+    })
+    await h.commands.agent_start_turn_stream(startArgs({ message: "q", skills: ["zeta", "alpha", "zeta"] }))
+    await h.commands.settled()
+    expect(h.invokes.find((i) => i.cmd === "agent_tool")?.args).toEqual({
+      projectPath: "/projects/wiki",
+      tool: "skill.read_file",
+      input: { skill: "zeta", path: "refs/a.md" },
+      skillIds: ["zeta", "alpha", "zeta"],
+    })
+  })
+
   it("web.search uses the browser search config and maps results to web references", async () => {
     const h = harness({
       replies: ['{"action":"tool","tool":"web.search","query":"news"}', '{"action":"final","answer":"ok"}'],
@@ -372,7 +391,7 @@ describe("loop branches", () => {
     await h.commands.settled()
     expect(events(h, "toolEnd")[0].output).toBe("failed: 'agent_tool' is not supported in the web version")
     expect(userText(h.calls[1])).toContain("1. wiki.search:\nfailed: 'agent_tool' is not supported in the web version")
-    expect(h.types().at(-1)).toBe("done")
+    expect(h.types().slice(-1)[0]).toBe("done")
   })
 
   it("context.attach reports how many selected files were attached", async () => {
@@ -487,7 +506,7 @@ describe("errors and cancel", () => {
     await new Promise((r) => setTimeout(r, 5))
     expect(h.commands.agent_cancel_turn({ projectId: "p1", sessionId: "conv1" })).toBe(true)
     await h.commands.settled()
-    expect(events(h, "error").at(-1)?.message).toBe("Agent turn cancelled")
+    expect(events(h, "error").slice(-1)[0]?.message).toBe("Agent turn cancelled")
   })
 
   it("a cancel during a tool call fails the tool and stops before the next step", async () => {
