@@ -85,3 +85,60 @@ A separate reviewer (skills: scrutinize, security-review) read the code cold. No
 - The chat panel does not work: for every provider it calls `agent_start_turn(_stream)` (the desktop agent in Rust), and `claude_cli_*`/`codex_cli_*` for the CLI providers. None of these exist in the web build. Found 2026-12-14 while checking the README.
 - Not in the web build yet: PDF/Office/e-book text extraction, vector search (`vector_*`, `embedding_fetch*`), web search and AnyTXT search (so deep research too), project archive export/import. 23 of the 65 commands the app calls have no web version.
 - Not yet tried on a real Cloudflare deploy (needs the owner's approval): Deploy button, Durable Object migration, build command.
+
+# Phase 2: desktop feature parity (2026-12-14)
+
+Plan: `PARITY-PLAN.md`. Each piece was built test-first (red, then green), then checked with deliberate mutations: one safety rule broken at a time, confirming a test fails, then restored. Subagent work was rerun and spot-read before merging.
+
+## Journeys
+7. As the owner, I chat with my wiki in the app; the agent searches, reads and writes pages like on the desktop.
+8. As the owner, I add PDF, Word, Excel, PowerPoint or e-book files and they are read and ingested.
+9. As the owner, I search by meaning, search the web, and export or import whole projects.
+10. As the owner, a hostile ZIP, document or redirect cannot break out of my project, crash my tab or leak my keys.
+
+## Final runs (HEAD after the MinerU merge and review fixes)
+| What | Command | Result |
+|---|---|---|
+| Server tests in workerd | `npx vitest run --config vitest.worker.config.ts` | 16 files, 246 tests, all pass |
+| Whole app suite | `npx vitest run --exclude='**/*.real-llm.test.ts' --exclude='**/mcp-server/**'` | 175 files, 2674 tests, all pass |
+| Types | `npm run typecheck`, `npx tsc -p web/worker/tsconfig.json --noEmit`, `npx tsc -p web/shim --noEmit` | no errors |
+| Web build | `npx vite build --mode web` | builds |
+
+## Pieces, with red/green and mutations
+| Piece | Red | Green | Mutations caught |
+|---|---|---|---|
+| Browser answers for proxy, CLI, legacy-vector, MCP-path and AnyTXT commands | new tests failed | 24/24 | "not found" wording, legacy count |
+| Project export/import (`web/shim/archive.ts`) | 12 failed, then 4 more for the review | 16/16 | original-name check, symlink, empty destination, index-as-file, real byte count per file and per archive, cleanup on failure |
+| Web search in the server (`websearch.ts`) | 47 unit + 5 workerd failed | pass | private hosts, redirect re-check, key hiding |
+| Chat agent, server tools (`web/worker/src/agent`) | failed | 49 pass | write path rules |
+| Chat agent, browser loop (`web/shim/agent`) | failed | 203, then 218 after merge | — |
+| Document reading (`web/shim/extract`) | 83 failed (module missing) | 83, then 90 with limits | marker order, error passing, cache-write failure, zip path safety, encrypted OOXML, MOBI DRM, real-size cap, worker fallback rule |
+| Vector store and search (`vectors.ts`, `embedding.ts`) | 11 unit + 26 workerd failed | pass | page-id check, project filter (gap found and fixed), count filter, RRF on empty, key hiding, local-address refusal, cache clear on upsert |
+| Chat search with vectors | 1 server + 1 loop test failed | pass | dropping vector results |
+| MinerU relay (`relay.ts`, `relay-rules.ts`, `web/shim/http.ts`) | 41 workerd + 23 app failed | 41 + 65 pass | 32 mutations, all caught (allow-list, hop re-check, token drop, caps, timeout, sign-in, same-origin) |
+
+## Independent review (2026-12-14)
+A separate review (scrutinize + security-review) of 1acbefc..76a1a06 found:
+- two major problems: zip bombs in import and in the document readers;
+- five minor ones: a `Wiki/` capital-letter path, vector row reads, an unlimited vector topK, the web.search topK, LanceDB files on import;
+- one nit.
+
+Fixed: all but two.
+- **web.search topK:** not reachable. The LLM's topK is checked as a whole number and clamped to 1–10 in `protocol.ts` before it gets there.
+- **The nit:** a dead condition in `source-watch-section.tsx`, left as it is.
+
+## Browser checks (local test server, stand-in AI, no paid calls)
+- **Chat:** a turn ran wiki.search, then answered with a reference. The stand-in saw one system message, one user message and max_tokens 8192.
+- **Word (.docx):** the text was shown, then cached as `.cache/<name>.txt` plus its `.txt.parser` marker. It was read again after the zip limits were added.
+- **PDF:** the ingest read it through the new code. The cache holds `## Page 1` text in the desktop format.
+- **MinerU relay:**
+  - It refused a look-alike host, a metadata address and a wrong method (403), and GET (405).
+  - It reached the real MinerU server with a fake token, which answered "user authenticate failed". The token was not echoed.
+
+## Not verified
+- Real AI provider, embedding provider, web-search key or MinerU account: no paid calls were made.
+- Export download and import upload in the browser: covered by unit tests only.
+- Free-plan CPU time on Cloudflare for big documents, archives and vector scans; nothing is deployed yet.
+
+## Seen, not ours
+- In dark mode, the PDF "Text" view shows near-white text on a white box (`src/components/editor/file-preview.tsx:207`). This is upstream code, unchanged here; the desktop app has the same problem.

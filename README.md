@@ -49,20 +49,22 @@ Everything runs in **your** Cloudflare account and on its free plan. Nobody else
 
 ### What is different from the desktop app
 
-The screens are the same as in the desktop app, but not every feature works in the browser yet.
+The screens are the same as in the desktop app. Almost every feature now works in the browser too; the table says what was tested and how (status 2026-12-14).
 
 | Desktop feature | In wiki-end |
 |---|---|
 | Pages, files, keyword search, link graph, file history | Works. |
 | Claude over MCP (read, search, write pages) | Works. New in wiki-end. |
-| AI ingest, lint, review and dedup jobs | The browser calls your AI provider directly, so the provider must allow calls from web pages (see below). Not yet tested with a real key. |
-| Chat panel inside the app | **Not yet.** For every provider, desktop chat runs through an agent built into the desktop program, which the web version does not have. Use Claude over MCP instead. |
-| Reading PDF, Word, Excel, PowerPoint and e-book files | **Not yet.** Add a text or Markdown version of the document instead. |
-| Meaning-based (vector) search | **Not yet.** Keyword search works. |
-| Web search, AnyTXT search and deep research | **Not yet.** Deep research needs web search. |
-| Export and import of whole projects, "save as" | **Not yet.** |
+| AI ingest, lint, review and dedup jobs | Works. The browser calls your AI provider directly, so the provider must allow calls from web pages (see below). Tested with a local stand-in AI, not yet with a real key. |
+| Chat panel inside the app (agent with wiki tools and skills) | Works. The agent loop runs in your browser; its wiki tools (search, read, graph, write page, workspace files, skills) run on your server. Tested in the browser with a local stand-in AI, not yet with a real provider. |
+| Reading PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx, .ods), OpenDocument, EPUB, MOBI and RTF files | Works. Documents are read in your browser and the text is cached like on the desktop. Word and PDF were tested in the browser. The old binary formats .doc, .xls, .ppt and .xlsb cannot be read yet: save them in the newer format. |
+| MinerU PDF parsing (cloud) | Works through your server, because mineru.net does not accept calls from web pages. Files up to 25 MB. Checked against the real MinerU server with a fake token only, not yet with a real account. A local MinerU server works only if it allows calls from this site. |
+| Meaning-based (vector) search | Works with an embedding provider you set in Settings; the vectors are kept in your Durable Object. Chat search uses it too. Not yet tested with a real embedding provider. |
+| Web search and deep research | Works: the search runs on your server with your own search key. Not yet tested with a real key. |
+| AnyTXT search | Not available: AnyTXT is a program on your own computer. |
+| Export and import of whole projects | Works: export downloads a ZIP; import checks the ZIP for unsafe paths and oversized files. Each file can be at most 25 MB. The desktop's vector folder is left out, so rebuild vectors after importing a desktop project. |
 | Claude Code or Codex CLI as the AI provider | Not available: they are programs on your computer. |
-| Web Clipper (browser extension) and local API server | Not available. The About page shows them as disabled. |
+| Web Clipper (browser extension) and local API server | Not available. The About page shows them as disabled. Settings > API + MCP shows your MCP address instead. |
 | Watched local folders, scheduled import | Not available: the browser cannot watch folders on your computer. |
 | App updates | You update by deploying again. The desktop update check is turned off. |
 
@@ -118,6 +120,7 @@ wiki-end is built to stay within the Workers Free plan:
 | Limit | Value | What it means for you |
 |---|---|---|
 | Durable Object rows written per day | 100,000 | Saving a file writes one row, plus one more per MiB of file. |
+| Durable Object rows read per day | 5,000,000 | Meaning-based search keeps up to 32 MB of vectors in memory, so repeated searches read only a few rows. A very large wiki is read in full on each search. |
 | Storage | 5 GB per account | Each upload is capped at 25 MiB. |
 | KV writes per day | 1,000 | Used only for MCP sign-ins, never for wiki data. |
 
@@ -127,6 +130,7 @@ wiki-end is built to stay within the Workers Free plan:
 - MCP tokens are tied to your wiki's address. Write access is a separate scope, and you can untick it.
 - Uploaded files can never run code on your wiki's origin: HTML opens in a sandbox with no cookies and no access to your data.
 - The app pages send a strict Content Security Policy.
+- Your server calls other services only for you: web search, embeddings and MinerU. It refuses home-network and private addresses, follows redirects by hand, and hides your keys in every error message. The MinerU relay forwards only to MinerU's own addresses.
 
 More detail is in [web/design/DESIGN.md](web/design/DESIGN.md).
 
@@ -143,7 +147,7 @@ npm run build:web                                           # build the web app 
 
 ### wiki-end credits and license
 
-wiki-end is based on [LLM Wiki](https://github.com/nashsu/llm_wiki) by Yong Su (nashsu), and keeps its full history. Everything below this section is the original LLM Wiki README, about the desktop app. Its feature list describes the desktop app; the table [What is different from the desktop app](#what-is-different-from-the-desktop-app) shows what the web version cannot do yet.
+wiki-end is based on [LLM Wiki](https://github.com/nashsu/llm_wiki) by Yong Su (nashsu), and keeps its full history. Everything below this section is the original LLM Wiki README, about the desktop app. Its feature list describes the desktop app; the table [What is different from the desktop app](#what-is-different-from-the-desktop-app) shows what works in the web version and what does not.
 
 Licensed under the [GNU General Public License v3.0](LICENSE), the same as LLM Wiki.
 

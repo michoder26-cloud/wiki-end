@@ -46,5 +46,8 @@ Commands the app calls that had no web answer (found by scanning every `invoke("
 | MinerU cloud PDF parsing (src/lib/mineru.ts through the http shim) | server relay `POST /api/relay` (`web/worker/src/relay.ts`, allow-list `relay-rules.ts`) | done (ad63ebc); tested against a fake MinerU only, never the real service (no key, calls cost money); the settings note still says Cloud does not work |
 
 Still open after the current branches:
-- (done, ad63ebc) MinerU cloud through the server: mineru.net refuses browser calls (checked 2026-12-14: preflight from another origin gets 403 with no CORS header). The Worker now relays exactly the MinerU addresses; the browser still unpacks the ZIP. Open: a try with a real MinerU token, and the settings note text (src/i18n `settings.sections.mineru.webNote`).
+- (done, ad63ebc) MinerU cloud through the server: mineru.net refuses browser calls (checked 2026-12-14: preflight from another origin gets 403 with no CORS header). The Worker now relays exactly the MinerU addresses; the browser still unpacks the ZIP. Settings note updated (8475d8c). Open: a try with a real MinerU token.
 - (done) Chat panel "open generated output directory" button hidden on the web.
+- (done) Independent review fixes: zip bombs in import and document readers, `Wiki/` write path, vector cache and topK cap, LanceDB folder skipped on import. See TDD-EVIDENCE.md, phase 2.
+- Still not readable: legacy binary .doc, .xls, .ppt, .xlsb.
+- Not tested with real paid services (AI, embeddings, web search key, MinerU account) and not yet deployed to Cloudflare.
