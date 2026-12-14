@@ -36,8 +36,7 @@ LLM Wiki is a desktop app by [nashsu](https://github.com/nashsu): you add your d
 
 Everything runs in **your** Cloudflare account and on its free plan. Nobody else's quota is used, and your wiki data stays in your account.
 
-> **Status: early.** It runs and is tested on a local Cloudflare runtime (`wrangler dev`). It has **not yet been deployed to a real Cloudflare account**, so the install steps below are not proven yet. Please open an issue if something goes wrong.
-
+> **Status: early.** It runs and is tested on a local Cloudflare runtime (`wrangler dev`). It has **not yet been deployed to a real Cloudflare account**, so the install steps below are not proven yet. Several desktop features, including the chat panel and reading PDF and Office files, do not work in the browser yet: see [What is different from the desktop app](#what-is-different-from-the-desktop-app). Please open an issue if something goes wrong.
 
 ### What you get
 
@@ -50,12 +49,21 @@ Everything runs in **your** Cloudflare account and on its free plan. Nobody else
 
 ### What is different from the desktop app
 
+The screens are the same as in the desktop app, but not every feature works in the browser yet.
+
 | Desktop feature | In wiki-end |
 |---|---|
+| Pages, files, keyword search, link graph, file history | Works. |
+| Claude over MCP (read, search, write pages) | Works. New in wiki-end. |
+| AI ingest, lint, review and dedup jobs | The browser calls your AI provider directly, so the provider must allow calls from web pages (see below). Not yet tested with a real key. |
+| Chat panel inside the app | **Not yet.** For every provider, desktop chat runs through an agent built into the desktop program, which the web version does not have. Use Claude over MCP instead. |
+| Reading PDF, Word, Excel, PowerPoint and e-book files | **Not yet.** Add a text or Markdown version of the document instead. |
+| Meaning-based (vector) search | **Not yet.** Keyword search works. |
+| Web search, AnyTXT search and deep research | **Not yet.** Deep research needs web search. |
+| Export and import of whole projects, "save as" | **Not yet.** |
+| Claude Code or Codex CLI as the AI provider | Not available: they are programs on your computer. |
 | Web Clipper (browser extension) and local API server | Not available. The About page shows them as disabled. |
-| Watched local folders, scheduled import | Not supported: the browser cannot watch folders on your computer. |
-| Chat and AI ingest inside the app | The browser calls your AI provider directly, so the provider must allow calls from web pages (see below). Not yet tested with a real key. |
-| Export ("save as") | No download yet. |
+| Watched local folders, scheduled import | Not available: the browser cannot watch folders on your computer. |
 | App updates | You update by deploying again. The desktop update check is turned off. |
 
 **AI providers that accept calls from the browser** (preflight checked 2026-12-14, not yet with a real key): OpenAI, Anthropic, Google Gemini, DeepSeek, Moonshot (Kimi), OpenRouter, Groq and Mistral. Zhipu (GLM) and MiniMax refuse them. You don't need any provider for Claude over MCP: there, Claude itself is the AI.
@@ -135,7 +143,7 @@ npm run build:web                                           # build the web app 
 
 ### wiki-end credits and license
 
-wiki-end is based on [LLM Wiki](https://github.com/nashsu/llm_wiki) by Yong Su (nashsu), and keeps its full history. Everything below this section is the original LLM Wiki README, about the desktop app.
+wiki-end is based on [LLM Wiki](https://github.com/nashsu/llm_wiki) by Yong Su (nashsu), and keeps its full history. Everything below this section is the original LLM Wiki README, about the desktop app. Its feature list describes the desktop app; the table [What is different from the desktop app](#what-is-different-from-the-desktop-app) shows what the web version cannot do yet.
 
 Licensed under the [GNU General Public License v3.0](LICENSE), the same as LLM Wiki.
 

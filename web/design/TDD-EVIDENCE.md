@@ -79,7 +79,9 @@ A separate reviewer (skills: scrutinize, security-review) read the code cold. No
 - Web-only screens (fresh build, real Chrome and the app's browser): a Sign out button at the bottom of the side bar signs out and opens the sign-in page; afterwards `/` sends you to sign-in again. The clip-server dot and the desktop update card are gone, no update check runs, and the console shows no errors.
 
 ## Known gaps
-- AI providers: 8 of 10 accept browser calls (preflight only, no real answer with a key; table in DESIGN.md). Zhipu (GLM) and MiniMax refuse, so in the web build the chat error now adds a CORS hint. Local AI servers (Ollama, LM Studio) not tested.
+- AI providers: 8 of 10 accept browser calls (preflight only, no real answer with a key; table in DESIGN.md). Zhipu (GLM) and MiniMax refuse, so in the web build the AI request error now adds a CORS hint. Local AI servers (Ollama, LM Studio) not tested.
 - The sign-out button has English, Italian, Russian and Chinese labels (upstream has no Thai). The CORS hint is English only, like upstream's network-error message it extends.
 - Export ("save as") has no download yet.
+- The chat panel does not work: for every provider it calls `agent_start_turn(_stream)` (the desktop agent in Rust), and `claude_cli_*`/`codex_cli_*` for the CLI providers. None of these exist in the web build. Found 2026-12-14 while checking the README.
+- Not in the web build yet: PDF/Office/e-book text extraction, vector search (`vector_*`, `embedding_fetch*`), web search and AnyTXT search (so deep research too), project archive export/import. 23 of the 65 commands the app calls have no web version.
 - Not yet tried on a real Cloudflare deploy (needs the owner's approval): Deploy button, Durable Object migration, build command.

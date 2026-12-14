@@ -138,5 +138,5 @@ The web build calls the AI provider straight from the browser, so the provider m
 | Zhipu (GLM) | open.bigmodel.cn/api/paas/v4 | no: no allow-origin |
 | MiniMax | api.minimax.io/anthropic/v1/messages | no: `x-api-key` and `anthropic-version` not allowed |
 
-Only the preflight was checked, not a real answer with a key. Providers change this without notice. When a request fails this way the browser reports a plain network error, so in the web build the chat error adds a CORS hint (`networkErrorHint` in `src/lib/wiki-end-web.ts`). Local servers (Ollama, LM Studio) on the owner's computer must allow the wiki's origin, and the browser's private-network rules may still block them; not tested.
+Only the preflight was checked, not a real answer with a key. Providers change this without notice. When a request fails this way the browser reports a plain network error, so in the web build the AI request error (ingest, lint, review, dedup) adds a CORS hint (`networkErrorHint` in `src/lib/wiki-end-web.ts`). Local servers (Ollama, LM Studio) on the owner's computer must allow the wiki's origin, and the browser's private-network rules may still block them; not tested.
 
