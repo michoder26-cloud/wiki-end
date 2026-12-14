@@ -303,7 +303,7 @@ describe("loop branches", () => {
     })
     await h.commands.agent_start_turn_stream(startArgs({ message: "q" }))
     await h.commands.settled()
-    expect(events(h, "referenceAdded").map((e) => e.reference.kind)).toEqual(["wiki", "graph"])
+    expect(events(h, "referenceAdded").map((e) => (e.reference as { kind: string }).kind)).toEqual(["wiki", "graph"])
     expect(events(h, "toolEnd")[1].output).toBe("1 result(s), 1 new")
   })
 
