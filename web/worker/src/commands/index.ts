@@ -1,5 +1,6 @@
 // Command table: Tauri command name → handler. Names and argument keys are
 // exactly what the upstream frontend sends (see web/design/COMMAND-SPEC.md).
+import * as agent from "../agent"
 import * as history from "../history"
 import type { ChangeLog } from "../changes"
 import type { Vfs } from "../vfs"
@@ -60,6 +61,11 @@ export const COMMANDS: Record<string, Handler> = {
   find_related_wiki_pages: (c, a) => wiki.findRelatedWikiPages(c, a),
   create_missing_wiki_page: (c, a) => wiki.createMissingWikiPage(c, a),
   rebuild_wiki_index: (c, a) => wiki.rebuildIndex(c, a),
+
+  // agent/tools.rs, agent/skills.rs: the server half of the chat agent (web/design/AGENT-CONTRACT.md)
+  agent_list_skills: (c, a) => agent.agentListSkills(c, a),
+  agent_load_skills: (c, a) => agent.agentLoadSkills(c, a),
+  agent_tool: (c, a) => agent.agentTool(c, a),
 
   // file_history.rs
   get_file_history_settings: (c, a) => history.getSettings(c.vfs, projectPathOf(a, "get_file_history_settings")),

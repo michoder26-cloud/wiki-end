@@ -175,6 +175,29 @@ export function recordFileVersion(vfs: Vfs, path: string, author: string, tool: 
   }
 }
 
+/**
+ * file_history.rs:86 latest_file_version: the newest entry's (timestamp,
+ * author, tool), or null. Read-only, and independent of the enabled setting.
+ */
+export function latestFileVersion(vfs: Vfs, path: string): { timestamp: number; author: string; tool: string } | null {
+  const root = projectRootFor(vfs, path)
+  if (!root) return null
+  const dir = vfs.stat(historyDir(root))
+  if (dir && !dir.isDir) return null
+  const store = vfs.stat(historyPath(root, path))
+  if (!store || store.isDir) return null
+  let entries: unknown
+  try {
+    entries = JSON.parse(vfs.readText(store.path))
+  } catch {
+    return null
+  }
+  if (!Array.isArray(entries) || entries.length === 0) return null
+  const last = entries[entries.length - 1] as Partial<FileHistoryEntry>
+  if (typeof last?.timestamp !== "number" || typeof last.author !== "string" || typeof last.tool !== "string") return null
+  return { timestamp: last.timestamp, author: last.author, tool: last.tool }
+}
+
 /** checked_project_root (file_history.rs:336-345). */
 function checkedProjectRoot(vfs: Vfs, projectPath: string): string {
   if (!vfs.exists(projectPath)) throw NOT_FOUND
