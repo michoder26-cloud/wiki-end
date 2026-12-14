@@ -216,6 +216,22 @@ describe("core shim: invoke", () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it("answers the chat agent commands in the browser (web/shim/agent), not on the server", async () => {
+    // No project is open in this test, so the browser handlers reject with
+    // lib.rs's "Unknown project" string — without any /api/invoke call.
+    for (const cmd of ["agent_start_turn_stream", "agent_start_turn", "agent_cancel_turn"]) {
+      const err = await invoke(cmd, { projectId: "p-none", sessionId: "s", request: { message: "hi" } }).catch((e: unknown) => e)
+      expect(err).toBe("Unknown project: p-none")
+    }
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("keeps agent_list_skills a server command", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ ok: true, result: [] }))
+    await expect(invoke("agent_list_skills", { projectPath: "/projects/wiki" })).resolves.toEqual([])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it("open_path_in_project opens a file in a new tab through /api/file", async () => {
     const openMock = vi.fn()
     vi.stubGlobal("open", openMock)
