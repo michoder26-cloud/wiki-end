@@ -43,6 +43,9 @@ function fakeGoogle(answer: (body: URLSearchParams) => Response): TokenCall[] {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const url = String(input instanceof Request ? input.url : input)
     if (url !== "https://oauth2.googleapis.com/token") throw new Error(`unexpected network call to ${url}`)
+    // Build the request as the runtime would, so options it does not support
+    // (such as redirect: "error") fail here as they would in production.
+    new Request(url, init)
     const body = new URLSearchParams(String(init?.body ?? ""))
     calls.push({ url, body, redirect: init?.redirect })
     return answer(body)
@@ -263,7 +266,17 @@ describe("GET /login/google/callback", () => {
 
   it("asks Google's token endpoint without following redirects (the secret is never re-sent)", async () => {
     const { calls } = await finish(withGoogle(), (n) => goodClaims(n))
-    expect(calls[0].redirect).toBe("error")
+    expect(calls[0].redirect).toBe("manual")
+  })
+
+  it("treats a redirect from the token endpoint as a failure and sets no session", async () => {
+    const e = withGoogle()
+    const s = await start(e)
+    const calls = fakeGoogle(() => new Response(null, { status: 307, headers: { Location: "https://evil.example/token" } }))
+    const res = await call(e, `/login/google/callback?state=${s.params.get("state")}&code=c`, { headers: { Cookie: s.cookiePair } })
+    expect(res.status).toBe(502)
+    expect(sessionCookieOf(res)).toBeUndefined()
+    expect(calls).toHaveLength(1)
   })
 
   it("does not let look-alike letters match the owner (Kelvin sign K)", async () => {
