@@ -15,7 +15,21 @@ describe("shortGraphLabel", () => {
   it("keeps only the part before a dash", () => {
     expect(shortGraphLabel("web-end MCP — ครู ไม่ใช่กล่องเครื่องมือ")).toBe("web-end MCP")
     expect(shortGraphLabel("Shop link (we-shop.js) — ปุ่มซื้อของจริงบนหน้าที่ AI เขียน")).toBe("Shop link")
-    expect(shortGraphLabel("web-end – สิ่งที่ยังไม่ได้ทดสอบ")).toBe("web-end")
+  })
+
+  it("keeps the dash part when the name before it is too short to stand alone", () => {
+    // "web-end — open questions" must not become a second node called just "web-end"
+    const out = shortGraphLabel("web-end — เรื่องที่ยังไม่ได้ทดสอบหรือยังทำไม่ได้")
+    expect(out.startsWith("web-end — เรื่อง")).toBe(true)
+    expect(out.endsWith("…")).toBe(true)
+  })
+
+  it("ignores a dash inside brackets", () => {
+    expect(shortGraphLabel("wiki-end (wiki นี้เอง — LLM Wiki แบบเว็บ)")).toBe("wiki-end")
+  })
+
+  it("drops a bracket in the middle too", () => {
+    expect(shortGraphLabel("หมอตรวจเว็บ (Site doctor) และ Shop")).toBe("หมอตรวจเว็บ และ Shop")
   })
 
   it("does not cut inside a hyphenated name", () => {
