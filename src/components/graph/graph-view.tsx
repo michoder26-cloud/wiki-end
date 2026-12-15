@@ -24,6 +24,7 @@ import { applyGraphFilters, hasActiveGraphFilters, type GraphFilterState } from 
 import { applyGraphSearch } from "@/lib/graph-search"
 import { wikiTypeLabel } from "@/lib/wiki-page-types"
 import { shortGraphLabel } from "@/lib/graph-label"
+import { graphStretch } from "@/lib/graph-stretch"
 import { useTranslation } from "react-i18next"
 
 const NODE_TYPE_COLORS: Record<string, string> = {
@@ -375,6 +376,20 @@ function GraphLoader({
       }
     }
 
+    // Fill a wide (or tall) screen instead of leaving a round ball with empty sides.
+    const screenStretch = () => {
+      const container = sigma.getContainer()
+      return graphStretch(container.clientWidth, container.clientHeight)
+    }
+    const stretchToScreen = () => {
+      const stretch = screenStretch()
+      if (stretch.x === 1 && stretch.y === 1) return
+      graph.forEachNode((nodeId, attrs) => {
+        graph.setNodeAttribute(nodeId, "x", attrs.x * stretch.x)
+        graph.setNodeAttribute(nodeId, "y", attrs.y * stretch.y)
+      })
+    }
+
     const runMainThreadLayout = () => {
       const settings = forceAtlas2.inferSettings(graph)
       forceAtlas2.assign(graph, {
@@ -388,6 +403,7 @@ function GraphLoader({
         },
       })
       lastLayoutDataKey = dataKey
+      stretchToScreen()
 
       // Cache computed positions
       graph.forEachNode((nodeId, attrs) => {
@@ -415,8 +431,11 @@ function GraphLoader({
 
       worker.onmessage = (event: MessageEvent<{ key: string; positions: Array<{ id: string; x: number; y: number }> }>) => {
         if (cancelled || event.data.key !== dataKey) return
-        for (const { id, x, y } of event.data.positions) {
+        const stretch = screenStretch()
+        for (const { id, x: rawX, y: rawY } of event.data.positions) {
           if (!graph.hasNode(id)) continue
+          const x = rawX * stretch.x
+          const y = rawY * stretch.y
           graph.setNodeAttribute(id, "x", x)
           graph.setNodeAttribute(id, "y", y)
           positionCache.set(id, { x, y })
