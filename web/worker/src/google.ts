@@ -187,10 +187,15 @@ export async function finishGoogle(request: Request, env: Env): Promise<Response
         redirect_uri: callbackUrl(request),
         code_verifier: flow.verifier,
       }).toString(),
-      // A redirect would re-send the client secret somewhere else.
-      redirect: "error",
+      // Never follow a redirect: it would re-send the client secret somewhere
+      // else. ("error" needs a compatibility flag in Workers; "manual" hands
+      // the 3xx back and it is refused below.)
+      redirect: "manual",
       signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
     })
+    if (res.status >= 300 && res.status < 400) {
+      return page(502, "Google refused the sign-in", "Google's sign-in server answered with a redirect, which this wiki does not follow. Try again later.")
+    }
     answer = (await res.json().catch(() => ({}))) as Record<string, unknown>
     if (!res.ok) {
       const why = errorCode(answer.error) || `HTTP ${res.status}`
