@@ -46,13 +46,17 @@ function shell(title: string, inner: string): string {
 <body><main>${inner}</main></body></html>`
 }
 
-export function loginPage(opts: { next: string; error?: string; password: boolean; google: boolean }): string {
+export function loginPage(opts: { next: string; error?: string; password: boolean; google: boolean; googleProblems?: string[] }): string {
   if (!opts.password && !opts.google) {
     return shell(
       "wiki-end is not set up",
       `<h1>Choose how you sign in</h1><p>This wiki has no way to sign in yet. In your Cloudflare dashboard, open this Worker and go to
 <strong>Settings → Variables and secrets</strong>. Then either add <strong>GOOGLE_CLIENT_ID</strong>, <strong>GOOGLE_CLIENT_SECRET</strong> and
-<strong>OWNER_EMAIL</strong> (your Google address) to sign in with Google, or add <strong>OWNER_PASSWORD</strong> with at least 12 characters. Then reload this page.</p>`,
+<strong>OWNER_EMAIL</strong> (your Google address) to sign in with Google, or add <strong>OWNER_PASSWORD</strong> with at least 12 characters. Then reload this page.</p>${
+        opts.googleProblems?.length
+          ? `<p class="warn">Google sign-in is not ready yet:</p><ul>${opts.googleProblems.map((p) => `<li>${escapeHtml(p)}</li>`).join("")}</ul><p>Set the setting again with <strong>npx wrangler secret put</strong> and its name.</p>`
+          : ""
+      }`,
     )
   }
   const error = opts.error ? `<p class="error" role="alert">${escapeHtml(opts.error)}</p>` : ""

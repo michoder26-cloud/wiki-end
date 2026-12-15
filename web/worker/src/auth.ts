@@ -59,8 +59,28 @@ export function googleSub(env: Env): string {
  * otherwise anyone with a Google account could sign in.
  */
 export function googleConfigured(env: Env): boolean {
-  const set = (v: unknown) => typeof v === "string" && v.trim().length > 0
-  return set(env.GOOGLE_CLIENT_ID) && set(env.GOOGLE_CLIENT_SECRET) && /^[\x21-\x3f\x41-\x7e]+@[\x21-\x3f\x41-\x7e]+\.[\x21-\x3f\x41-\x7e]+$/.test(ownerEmail(env))
+  return googleProblems(env).length === 0
+}
+
+/**
+ * What is wrong with the Google settings, by name only (never a value), for
+ * the "not set up" page. Empty when Google sign-in is ready.
+ */
+export function googleProblems(env: Env): string[] {
+  const text = (v: unknown) => (typeof v === "string" ? v.trim() : "")
+  const problems: string[] = []
+  const id = text(env.GOOGLE_CLIENT_ID)
+  if (!id) problems.push("GOOGLE_CLIENT_ID is empty")
+  else if (!/^[A-Za-z0-9-]+\.apps\.googleusercontent\.com$/.test(id)) {
+    problems.push("GOOGLE_CLIENT_ID does not look like a Google client ID (it ends in .apps.googleusercontent.com)")
+  }
+  if (!text(env.GOOGLE_CLIENT_SECRET)) problems.push("GOOGLE_CLIENT_SECRET is empty")
+  const email = ownerEmail(env)
+  if (!email) problems.push("OWNER_EMAIL is empty")
+  else if (!/^[\x21-\x3f\x41-\x7e]+@[\x21-\x3f\x41-\x7e]+\.[\x21-\x3f\x41-\x7e]+$/.test(email)) {
+    problems.push("OWNER_EMAIL is not an email address")
+  }
+  return problems
 }
 
 /** At least one way to sign in is set up. */

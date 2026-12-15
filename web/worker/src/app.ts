@@ -10,6 +10,7 @@ import {
   isSignedIn,
   issueSession,
   googleConfigured,
+  googleProblems,
   passwordConfigured,
   passwordMatches,
   signInConfigured,
@@ -31,7 +32,7 @@ const MAX_FORM_BYTES = 16 * 1024
 const json = jsonResponse
 const fail = (status: number, error: string, extra?: HeadersInit) => json({ ok: false, error }, status, extra)
 
-const ways = (env: Env) => ({ password: passwordConfigured(env), google: googleConfigured(env) })
+const ways = (env: Env) => ({ password: passwordConfigured(env), google: googleConfigured(env), googleProblems: googleProblems(env) })
 
 async function login(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url)

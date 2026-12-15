@@ -106,6 +106,25 @@ describe("login page with Google", () => {
     expect(html).toContain("GOOGLE_CLIENT_ID")
   })
 
+  it("says which Google setting is missing or wrong, never its value", async () => {
+    const cases: Array<[Record<string, unknown>, string]> = [
+      [{ GOOGLE_CLIENT_ID: "" }, "GOOGLE_CLIENT_ID is empty"],
+      [{ GOOGLE_CLIENT_SECRET: "" }, "GOOGLE_CLIENT_SECRET is empty"],
+      [{ OWNER_EMAIL: "" }, "OWNER_EMAIL is empty"],
+      [{ OWNER_EMAIL: "not an email" }, "OWNER_EMAIL is not an email address"],
+      [{ GOOGLE_CLIENT_ID: "GOCSPX-pasted-the-secret-here" }, "GOOGLE_CLIENT_ID does not look like a Google client ID"],
+    ]
+    for (const [extra, message] of cases) {
+      const res = await call(withGoogle({ OWNER_PASSWORD: "", ...extra }), "/login")
+      expect(res.status).toBe(503)
+      const html = await res.text()
+      expect(html).toContain(message)
+      expect(html).not.toContain(CLIENT_SECRET)
+      expect(html).not.toContain(OWNER)
+      expect(html).not.toContain("GOCSPX-pasted")
+    }
+  })
+
   it("does not offer Google when OWNER_EMAIL is missing (anyone with a Google account could sign in)", async () => {
     const e = withGoogle({ OWNER_EMAIL: "" })
     expect(await (await call(e, "/login")).text()).not.toContain("/login/google")
