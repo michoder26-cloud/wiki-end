@@ -34,7 +34,7 @@ describe("shortGraphLabel", () => {
 
   it("does not cut inside a hyphenated name", () => {
     expect(shortGraphLabel("wiki-end")).toBe("wiki-end")
-    expect(shortGraphLabel("Next.js - ZIP")).toBe("Next.js")
+    expect(shortGraphLabel("Static Next.js site - ZIP")).toBe("Static Next.js site")
   })
 
   it("keeps the whole label when the bracket is all there is", () => {
@@ -55,6 +55,10 @@ describe("shortGraphLabel", () => {
     // a cut that leaves a combining mark at the start of the rest would show a broken letter
     const rest = "การตัดสินใจของเจ้าของและบทเรียนจากการทำ web-end".slice(body.length)
     expect(/^[ัิ-ฺ็-๎]/.test(rest)).toBe(false)
+  })
+
+  it("does not end a cut label in half a hyphenated word", () => {
+    expect(shortGraphLabel("หมอตรวจเว็บ (Site doctor) และ fit-moved")).toBe("หมอตรวจเว็บ และ…")
   })
 
   it("cuts one very long word by letters", () => {

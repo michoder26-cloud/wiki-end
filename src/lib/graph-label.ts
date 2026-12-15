@@ -3,7 +3,10 @@
 
 const MAX_GRAPHEMES = 22
 const DASH = /\s[—–-]\s/
-const TRAILING_BRACKET = /\s*\([^()]*\)\s*$/
+const BRACKET = /\s*\([^()]*\)/g
+// A name before a dash shorter than this would not stand alone ("web-end — open questions"
+// must not become a second node called "web-end").
+const MIN_HEAD = 9
 
 // Intl.Segmenter keeps Thai letters with their vowel and tone marks and knows Thai word ends.
 // The project's TypeScript lib is ES2020, so it is typed here; old browsers fall back to
@@ -45,14 +48,16 @@ function cut(text: string, max: number): string {
       used++
     }
   }
-  return out.trimEnd() + "…"
+  // "fit-moved" splits into fit / - / moved; never show "fit-…".
+  const tidy = out.replace(/[\w.]*-+$/, "").trimEnd()
+  return (tidy || out.trimEnd()) + "…"
 }
 
 export function shortGraphLabel(label: string): string {
   const full = label.trim()
   if (!full) return ""
-  let short = full.split(DASH)[0].trim()
-  short = short.replace(TRAILING_BRACKET, "").trim()
-  if (!short) short = full
+  let short = full.replace(BRACKET, "").replace(/\s{2,}/g, " ").trim() || full
+  const head = short.split(DASH)[0].trim()
+  if (head && head !== short && graphemeCount(head) >= MIN_HEAD) short = head
   return cut(short, MAX_GRAPHEMES)
 }
