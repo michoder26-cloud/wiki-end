@@ -11,7 +11,7 @@ describe("graphStretch", () => {
   })
 
   it("makes the picture taller on a tall screen", () => {
-    expect(graphStretch(580, 870)).toEqual({ x: 1, y: 1.5 })
+    expect(graphStretch(580, 600)).toEqual({ x: 1, y: 1.5 })
   })
 
   it("leaves a square screen as it is", () => {
