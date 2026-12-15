@@ -4,7 +4,7 @@ import { shortGraphLabel } from "./graph-label"
 describe("shortGraphLabel", () => {
   it("keeps a short label as it is", () => {
     expect(shortGraphLabel("web-end")).toBe("web-end")
-    expect(shortGraphLabel("Mix websites และ Air hands")).toBe("Mix websites และ Air hands")
+    expect(shortGraphLabel("หมอตรวจเว็บ และ Shop")).toBe("หมอตรวจเว็บ และ Shop")
   })
 
   it("drops a trailing part in brackets", () => {
@@ -31,7 +31,7 @@ describe("shortGraphLabel", () => {
   it("shortens a long label at a word end and adds an ellipsis", () => {
     const out = shortGraphLabel("วิธีแก้ธีม Shopify ที่ใช้งานจริงและวิธีทดสอบหน้าในร้านจริง")
     expect(out.endsWith("…")).toBe(true)
-    expect(Array.from(new Intl.Segmenter("th", { granularity: "grapheme" }).segment(out)).length).toBeLessThanOrEqual(23)
+    expect(Array.from(new (Intl as unknown as { Segmenter: new (l: string, o: object) => { segment(t: string): Iterable<unknown> } }).Segmenter("th", { granularity: "grapheme" }).segment(out)).length).toBeLessThanOrEqual(23)
     expect("วิธีแก้ธีม Shopify ที่ใช้งานจริงและวิธีทดสอบหน้าในร้านจริง".startsWith(out.slice(0, -1).trimEnd())).toBe(true)
   })
 

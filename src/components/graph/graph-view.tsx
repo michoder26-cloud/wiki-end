@@ -23,6 +23,7 @@ import { getFileCategory } from "@/lib/file-types"
 import { applyGraphFilters, hasActiveGraphFilters, type GraphFilterState } from "@/lib/graph-filters"
 import { applyGraphSearch } from "@/lib/graph-search"
 import { wikiTypeLabel } from "@/lib/wiki-page-types"
+import { shortGraphLabel } from "@/lib/graph-label"
 import { useTranslation } from "react-i18next"
 
 const NODE_TYPE_COLORS: Record<string, string> = {
@@ -256,14 +257,14 @@ function labelSizeThreshold(nodeCount: number): number {
   if (nodeCount > 2500) return 18
   if (nodeCount > 1200) return 14
   if (nodeCount > 600) return 10
-  return 6
+  return 8
 }
 
 function labelDensity(nodeCount: number): number {
   if (nodeCount > 2500) return 0.08
   if (nodeCount > 1200) return 0.14
   if (nodeCount > 600) return 0.24
-  return 0.4
+  return 0.25
 }
 
 function graphDataKey(nodes: readonly GraphNode[], edges: readonly GraphEdge[], graphSpacing: number): string {
@@ -340,7 +341,9 @@ function GraphLoader({
         y: cached?.y ?? Math.random() * 100,
         size: nodeSize(node.linkCount, maxLinks, nodes.length, nodeScale),
         color,
-        label: node.label,
+        // Short name on the picture; the whole title shows on hover and in search results.
+        label: shortGraphLabel(node.label),
+        fullLabel: node.label,
         nodeType: node.type,
         nodePath: node.path,
         community: node.community,
@@ -495,6 +498,7 @@ function GraphRenderSettings({
           result.size = (attrs.size ?? BASE_NODE_SIZE) * 1.4
           result.zIndex = 10
           result.forceLabel = true
+          if (typeof attrs.fullLabel === "string") result.label = attrs.fullLabel
         }
         if ((hasHover && !isHoverNode && !isHoverNeighbor) || (hasHighlight && !isHighlighted)) {
           result.color = mixColor(attrs.color ?? "#94a3b8", palette.mutedNodeMixTarget, 0.75)
