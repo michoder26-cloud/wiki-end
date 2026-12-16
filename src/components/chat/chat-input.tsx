@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react"
+import { IS_WIKI_END_WEB } from "@/lib/wiki-end-web"
 import { BrainCircuit, ChevronDown, FileSearch, FileText, Globe2, ImagePlus, Send, Sparkles, Square, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
@@ -758,7 +759,7 @@ export function ChatInput({
                 onClick={() => setShowSkills((open) => !open)}
                 disabled={isStreaming || availableSkills.length === 0}
                 className={searchToggleClass(selectedSkills.length > 0)}
-                title={availableSkills.length === 0 ? t("chat.noSkillsAvailable") : t("chat.skills")}
+                title={availableSkills.length === 0 ? (IS_WIKI_END_WEB ? t("chat.webNoSkillsAvailable", { defaultValue: "No skills yet. Add them in Settings → Skills." }) : t("chat.noSkillsAvailable")) : t("chat.skills")}
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 {t("chat.skills")}

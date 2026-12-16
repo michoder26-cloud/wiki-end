@@ -1,6 +1,7 @@
 // agent_list_skills / agent_load_skills (src-tauri/src/agent/skills.rs), project root only.
 import { describe, expect, it } from "vitest"
 import { call, fresh, P, project, put, type Stub } from "./agent-helpers"
+import { buildSkillFile, STARTER_SKILLS, starterSkillFiles } from "../../../src/lib/wiki-end-skills"
 
 const S = ".llm-wiki/skills"
 const skill = (name: string | null, description: string | null, body = "Do the thing.") => {
@@ -159,5 +160,29 @@ describe("agent_load_skills", () => {
     const s = fresh()
     const r = (await s.invoke("agent_load_skills", { projectPath: P, ids: "reviewer" })) as { ok: boolean; error?: string }
     expect(r).toEqual({ ok: false, error: "invalid args `ids` for command `agent_load_skills`: expected a list of strings" })
+  })
+})
+
+describe("skills made on the web Skills page (src/lib/wiki-end-skills.ts)", () => {
+  it("lists and loads the example skills with their names, descriptions and instructions", async () => {
+    const s = fresh()
+    await project(s)
+    for (const f of starterSkillFiles(P, new Set())) await put(s, f.path.slice(P.length + 1), f.content)
+    const listed = await list(s)
+    expect(listed.map((x) => x.id).sort()).toEqual(STARTER_SKILLS.map((x) => x.id).sort())
+    for (const sk of STARTER_SKILLS) {
+      expect(listed.find((x) => x.id === sk.id)).toMatchObject({ name: sk.name, description: sk.description, source: "project" })
+    }
+    const [loaded] = await load(s, [STARTER_SKILLS[0].id])
+    expect(loaded.body.trim()).toBe(STARTER_SKILLS[0].instructions.trim())
+  })
+
+  it("lists a skill made with the New skill form, Thai name and all", async () => {
+    const s = fresh()
+    await project(s)
+    const out = buildSkillFile(P, { name: "ตอบภาษาไทยแบบง่าย", description: "ใช้เมื่อ\nถามเป็นภาษาไทย", instructions: "ตอบสั้นๆ" }, new Set())
+    if (!out.ok) throw new Error(out.error)
+    await put(s, out.path.slice(P.length + 1), out.content)
+    expect(await list(s)).toEqual([{ id: "skill", name: "ตอบภาษาไทยแบบง่าย", description: "ใช้เมื่อ ถามเป็นภาษาไทย", source: "project" }])
   })
 })

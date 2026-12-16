@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button"
 import { useChatStore } from "@/stores/chat-store"
 import { useWikiStore } from "@/stores/wiki-store"
 import { saveChatPreferences } from "@/lib/persist"
+import { IS_WIKI_END_WEB } from "@/lib/wiki-end-web"
+import { WebSkillAdder } from "./web-skill-adder"
 
 interface AvailableAgentSkill {
   id: string
@@ -141,10 +143,15 @@ export function SkillsSection() {
       </div>
 
       <div className="rounded-md border bg-muted/20 p-3 text-xs text-muted-foreground">
-        {t("settings.sections.skills.paths", {
-          defaultValue:
-            "Scanned folders: .llm-wiki/skills, ~/.claude/skills, ~/.codex/skills, ~/.agents/skills.",
-        })}
+        {IS_WIKI_END_WEB
+          ? t("settings.sections.skills.webPaths", {
+              defaultValue:
+                "Skills are read from the .llm-wiki/skills folder inside this wiki. The web version cannot read skill folders on your computer (~/.claude/skills, ~/.codex/skills, ~/.agents/skills); add skills here instead.",
+            })
+          : t("settings.sections.skills.paths", {
+              defaultValue:
+                "Scanned folders: .llm-wiki/skills, ~/.claude/skills, ~/.codex/skills, ~/.agents/skills.",
+            })}
       </div>
 
       <div className="space-y-2">
@@ -185,12 +192,20 @@ export function SkillsSection() {
 
       {status && <p className="text-xs text-muted-foreground">{status}</p>}
 
+      {IS_WIKI_END_WEB && project?.path && (
+        <WebSkillAdder projectPath={project.path} existingIds={skills.map((skill) => skill.id)} onAdded={scan} />
+      )}
+
       {skills.length === 0 ? (
         <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
           <Sparkles className="mx-auto mb-2 h-5 w-5 opacity-50" />
-          {t("settings.sections.skills.empty", {
-            defaultValue: "No skills found. Add SKILL.md files to a scanned folder, then rescan.",
-          })}
+          {IS_WIKI_END_WEB
+            ? t("settings.sections.skills.webEmpty", {
+                defaultValue: "No skills in this wiki yet. Add the example skills or make a new one above.",
+              })
+            : t("settings.sections.skills.empty", {
+                defaultValue: "No skills found. Add SKILL.md files to a scanned folder, then rescan.",
+              })}
         </div>
       ) : filteredSkills.length === 0 ? (
         <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">

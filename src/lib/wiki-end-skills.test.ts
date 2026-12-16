@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { splitFrontmatter, yamlStringField } from "../../web/worker/src/agent/text"
 import { buildSkillFile, skillIdFromName, STARTER_SKILLS, starterSkillFiles, WEB_SKILLS_DIR } from "./wiki-end-skills"
 
-// Reads a built file the way the server does (web/worker/src/agent/skills.ts).
+// A small reader for these tests. The real server reader is checked in
+// web/worker/test/agent-skills.worker.test.ts ("skills made on the web Skills page").
 function readBack(content: string) {
-  const [frontmatter, body] = splitFrontmatter(content)
-  return {
-    name: frontmatter === null ? null : yamlStringField(frontmatter, "name"),
-    description: frontmatter === null ? null : yamlStringField(frontmatter, "description"),
-    body: body.trim(),
-  }
+  const m = content.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)
+  if (!m) return { name: null, description: null, body: content.trim() }
+  const field = (key: string) => m[1].split("\n").find((l) => l.startsWith(`${key}: `))?.slice(key.length + 2) ?? null
+  return { name: field("name"), description: field("description"), body: m[2].trim() }
 }
 
 describe("skillIdFromName", () => {
