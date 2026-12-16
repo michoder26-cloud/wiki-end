@@ -158,7 +158,7 @@ export function openCompoundFile(bytes: Uint8Array): CompoundFile {
 
   // ── mini stream and mini FAT, loaded on first use ──
   let miniFat: Uint32Array | null = null
-  let miniStream = new Uint8Array(0)
+  let miniStream: Uint8Array = new Uint8Array(0)
   const loadMini = () => {
     if (miniFat) return
     const miniFatSectors = chain(fat, firstMiniFat, Math.min(miniFatCount || sectorCount, sectorCount))
