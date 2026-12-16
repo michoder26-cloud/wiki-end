@@ -12,6 +12,7 @@ try {
   $d.Tables.Add($d.Paragraphs(4).Range, 2, 2) | Out-Null
   $t = $d.Tables(1); $t.Cell(1,1).Range.Text = 'Name'; $t.Cell(1,2).Range.Text = 'Qty'; $t.Cell(2,1).Range.Text = 'Apple'; $t.Cell(2,2).Range.Text = '3'
   $d.SaveAs2("$out\sample.doc", 0)
+  $d.SaveAs2("$out\sample.docx", 16)
   $d.Close(0)
 } finally { $w.Quit(); [void][Runtime.InteropServices.Marshal]::ReleaseComObject($w) }
 # ---- Excel .xls (56) and .xlsb (50)
@@ -29,6 +30,7 @@ try {
   $s2 = $b.Worksheets(2); $s2.Name = 'Notes'; $s2.Cells(1,1).Value2 = 'Second sheet'; $s2.Cells(2,2).Value2 = 100000
   $b.SaveAs("$out\sample.xls", 56)
   $b.SaveAs("$out\sample.xlsb", 50)
+  $b.SaveAs("$out\sample.xlsx", 51)
   $b.Close($false)
 } finally { $x.Quit(); [void][Runtime.InteropServices.Marshal]::ReleaseComObject($x) }
 # ---- PowerPoint .ppt (1 = ppSaveAsPresentation)
@@ -43,6 +45,7 @@ try {
   $s2.Shapes(1).TextFrame.TextRange.Text = 'Second slide'
   $s2.Shapes(2).TextFrame.TextRange.Text = "First point`rSecond point 42"
   $pr.SaveAs("$out\sample.ppt", 1)
+  $pr.SaveAs("$out\sample.pptx", 24)
   $pr.Close()
 } finally { $p.Quit(); [void][Runtime.InteropServices.Marshal]::ReleaseComObject($p) }
 'done'
