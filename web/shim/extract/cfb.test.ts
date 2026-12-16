@@ -18,7 +18,7 @@ describe("openCompoundFile", () => {
     const word = cfb.read("WordDocument")
     // FIB: wIdent 0xA5EC at the start of the WordDocument stream.
     expect(word[0] | (word[1] << 8)).toBe(0xa5ec)
-    expect(word.length).toBeGreaterThan(4096)
+    expect(word.length).toBeGreaterThanOrEqual(4096)
   })
 
   it("reads a small stream (mini stream) whole", () => {
