@@ -112,6 +112,8 @@ export async function extractPpt(bytes: Uint8Array, _path: string): Promise<stri
   // ── follow the edit chain, newest first; the newest persist directory entry wins ──
   const persist = new Map<number, number>()
   const seenEdits = new Set<number>()
+  // Many edits may share one directory; reading it again adds nothing (its ids are all set).
+  const seenDirs = new Set<number>()
   let docRef = -1
   let cryptRef = -1
   for (let at = editAt; ; ) {
@@ -126,7 +128,7 @@ export async function extractPpt(bytes: Uint8Array, _path: string): Promise<stri
     }
     const dir = topRecord(u32(edit.start + 12), "a persist directory")
     if (dir.type !== RT_PERSIST_DIRECTORY_ATOM) throw damaged("no persist directory where one should be")
-    for (let p = dir.start; dir.end - p >= 4; ) {
+    for (let p = seenDirs.has(dir.at) ? dir.end : dir.start; dir.end - p >= 4; ) {
       const head = u32(p)
       const first = head & 0xfffff
       const count = head >>> 20
@@ -134,6 +136,7 @@ export async function extractPpt(bytes: Uint8Array, _path: string): Promise<stri
       if (count * 4 > dir.end - p) throw damaged("a persist directory entry is longer than its record")
       for (let k = 0; k < count; k++, p += 4) if (!persist.has(first + k)) persist.set(first + k, u32(p))
     }
+    seenDirs.add(dir.at)
     const last = u32(edit.start + 8)
     if (last === 0) break
     at = last
@@ -154,29 +157,36 @@ export async function extractPpt(bytes: Uint8Array, _path: string): Promise<stri
   const slideList = children(document).find((r) => r.type === RT_SLIDE_LIST_WITH_TEXT && r.inst === 0)
   const slides: { ref: number; texts: Text[] }[] = []
   if (slideList) {
-    let pendingType = -1
+    let waiting = false
     for (const r of children(slideList)) {
       if (r.type === RT_SLIDE_PERSIST_ATOM) {
         if (r.end - r.start < 4) throw damaged("a slide entry is too short")
         slides.push({ ref: u32(r.start), texts: [] })
+        waiting = false
       } else if (slides.length) {
-        pendingType = collectText(r, pendingType, slides[slides.length - 1].texts)
+        waiting = collectText(r, waiting, slides[slides.length - 1].texts)
       }
     }
   }
 
-  /** One text atom into `out`; returns the textType for the next one. */
-  function collectText(r: Rec, pendingType: number, out: Text[]): number {
-    if (r.type === RT_TEXT_HEADER_ATOM) return r.end - r.start >= 4 ? u32(r.start) : -1
-    if (r.type === RT_TEXT_CHARS_ATOM) {
-      out.push({ type: pendingType, text: new TextDecoder("utf-16le").decode(doc.subarray(r.start, r.start + ((r.end - r.start) & ~1))) })
-      return -1
+  /**
+   * One text atom into `out`. Each TextHeaderAtom starts a text, empty until its chars or
+   * bytes atom, which may be missing ([MS-PPT]: the text atom after a header is optional).
+   * So `out` has one entry per header, which is what OutlineTextRefAtom.index counts.
+   * Returns whether the last entry still waits for its text atom.
+   */
+  function collectText(r: Rec, waiting: boolean, out: Text[]): boolean {
+    if (r.type === RT_TEXT_HEADER_ATOM) {
+      out.push({ type: r.end - r.start >= 4 ? u32(r.start) : -1, text: "" })
+      return true
     }
-    if (r.type === RT_TEXT_BYTES_ATOM) {
-      out.push({ type: pendingType, text: decodeCp1252(doc.subarray(r.start, r.end)) })
-      return -1
-    }
-    return pendingType
+    let text: string
+    if (r.type === RT_TEXT_CHARS_ATOM) text = new TextDecoder("utf-16le").decode(doc.subarray(r.start, r.start + ((r.end - r.start) & ~1)))
+    else if (r.type === RT_TEXT_BYTES_ATOM) text = decodeCp1252(doc.subarray(r.start, r.end))
+    else return waiting
+    if (waiting) out[out.length - 1].text = text
+    else out.push({ type: -1, text })
+    return false
   }
 
   /** Texts of a slide's drawing in shape order, with OutlineTextRefAtoms resolved. */
@@ -184,7 +194,7 @@ export async function extractPpt(bytes: Uint8Array, _path: string): Promise<stri
     const out: Text[] = []
     const walk = (parent: Rec, depth: number) => {
       if (depth > MAX_DEPTH) throw damaged("records are nested too deeply")
-      let pendingType = -1
+      let waiting = false
       for (const r of children(parent)) {
         if (parent.type === RT_CLIENT_TEXTBOX) {
           if (r.type === RT_OUTLINE_TEXT_REF_ATOM && r.end - r.start >= 4) {
@@ -194,7 +204,7 @@ export async function extractPpt(bytes: Uint8Array, _path: string): Promise<stri
               out.push(listed[index])
             }
           } else {
-            pendingType = collectText(r, pendingType, out)
+            waiting = collectText(r, waiting, out)
           }
         } else if (r.container) {
           walk(r, depth + 1)
@@ -207,15 +217,20 @@ export async function extractPpt(bytes: Uint8Array, _path: string): Promise<stri
 
   let result = ""
   let idx = 0
+  // A slide listed again (same persist id, or another id at the same offset) is output once,
+  // so the text can never be longer than the file's own text.
+  const shown = new Set<number>()
   for (const s of slides) {
     const slide = persisted(s.ref, RT_SLIDE, "a slide")
     if (!slide) throw damaged(`slide persist id ${s.ref} is not a slide`)
+    if (shown.has(slide.at)) continue
+    shown.add(slide.at)
     idx++
     const used = new Set<number>()
     const texts = drawingTexts(slide, s.texts, used)
     s.texts.forEach((t, i) => used.has(i) || texts.push(t))
     // The title first, like the title placeholder that comes first in a .pptx slide.
-    const title = texts.findIndex((t) => TITLE_TYPES.has(t.type))
+    const title = texts.findIndex((t) => TITLE_TYPES.has(t.type) && paragraphsOf([t]).length > 0)
     if (title > 0) texts.unshift(...texts.splice(title, 1))
     const paragraphs = paragraphsOf(texts)
     result += `## Slide ${idx}\n\n`

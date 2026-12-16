@@ -9,7 +9,7 @@
  *
  * Files come from users, so every read is checked against the data length,
  * sheets may not overlap (no N × work from repeated offsets), and the number
- * of filled cells and each sheet's used range are capped. Errors are plain
+ * of sheets, of filled cells and each sheet's used range are capped. Errors are plain
  * strings, like the other extractors.
  */
 import { openCompoundFile } from "./cfb"
@@ -26,6 +26,12 @@ export interface LegacySheetLimits {
 export type NumFormat = "datetime" | "duration" | "other"
 
 const damaged = (why: string) => `The Excel file is damaged (${why}).`
+
+/**
+ * Sheets one workbook may list. Real workbooks have tens, rarely hundreds; each sheet is
+ * checked against every earlier one for overlap, so the count must stay bounded.
+ */
+export const MAX_SHEETS = 10_000
 
 // ── shared with the XLSB reader ──────────────────────────────────────────
 
@@ -312,6 +318,7 @@ export function readXls(bytes: Uint8Array, limits: LegacySheetLimits = {}): Shee
         break
       case BOUNDSHEET:
         need(d, 6, "BOUNDSHEET")
+        if (entries.length >= MAX_SHEETS) throw `the workbook has more than ${MAX_SHEETS} sheets`
         entries.push({ pos: u32(d, 0), type: d[5], name: xlString(d, 6, "BOUNDSHEET", 1) })
         break
       case SST:

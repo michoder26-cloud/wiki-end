@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest"
 import { openCompoundFile } from "./cfb"
 import { extractDoc } from "./doc"
 import { extractDocx } from "./docx"
+import { MAX_RANGE_CELLS } from "./sheet"
+import { cfbOf, NOSTREAM } from "./test-cfb"
 
 const fixture = (name: string) => new Uint8Array(readFileSync(new URL(`./fixtures/legacy/${name}`, import.meta.url)))
 const P = "/projects/w/raw/sources/sample.doc"
@@ -80,6 +82,8 @@ function fibOf(word: StreamPatch) {
     ccpText: lw + 12,
     fcClx: rg + 66 * 4,
     lcbClx: rg + 67 * 4,
+    fcPlcfBteChpx: rg + 24 * 4,
+    lcbPlcfBteChpx: rg + 25 * 4,
     fcPlcfBtePapx: rg + 26 * 4,
     lcbPlcfBtePapx: rg + 27 * 4,
     fcSttbfFfn: rg + 30 * 4,
@@ -93,9 +97,9 @@ interface Doc {
   clxAt: number
 }
 
-/** A copy of sample.doc with `edit` applied to its WordDocument and table streams. */
-function patchedDoc(edit: (d: Doc) => void): Uint8Array {
-  const file = fixture("sample.doc").slice()
+/** A copy of sample.doc (or `name`) with `edit` applied to its WordDocument and table streams. */
+function patchedDoc(edit: (d: Doc) => void, name = "sample.doc"): Uint8Array {
+  const file = fixture(name).slice()
   const word = streamPatch(file, "WordDocument")
   const fib = fibOf(word)
   const table = streamPatch(file, word.u16(fib.flags) & 0x0200 ? "1Table" : "0Table")
@@ -166,6 +170,66 @@ function writeClx(word: StreamPatch, table: StreamPatch, fib: Doc["fib"], clx: U
   word.set32(fib.lcbClx, clx.length)
 }
 
+/** A StreamPatch over a plain array (for streams copied out of the fixture). */
+function arrayPatch(data: Uint8Array): StreamPatch {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+  return {
+    length: data.length,
+    u8: (o) => data[o],
+    u16: (o) => view.getUint16(o, true),
+    u32: (o) => view.getUint32(o, true),
+    set8: (o, v) => view.setUint8(o, v),
+    set16: (o, v) => view.setUint16(o, v, true),
+    set32: (o, v) => view.setUint32(o, v >>> 0, true),
+    setBytes: (o, d) => data.set(d, o),
+  }
+}
+
+/**
+ * A new compound file with sample.doc's FIB and table stream, whose main text is
+ * `text` (8-bit, one piece) appended to WordDocument: room for far more text than the
+ * fixture's free bytes. No paragraph properties (lcbPlcfBtePapx 0), so tables come
+ * from the cell marks alone.
+ */
+function bigDocWithText(text: string): Uint8Array {
+  const sample = openCompoundFile(fixture("sample.doc"))
+  const oldWord = sample.read("WordDocument")
+  const tableName = (oldWord[0x0a] | (oldWord[0x0b] << 8)) & 0x0200 ? "1Table" : "0Table"
+  const oldTable = sample.read(tableName)
+  const clx = clxBytes([{ chars: text.length, at: oldWord.length, compressed: true }])
+  const wordData = new Uint8Array(oldWord.length + text.length)
+  wordData.set(oldWord)
+  wordData.set(latin(text), oldWord.length)
+  const tableData = new Uint8Array(oldTable.length + clx.length)
+  tableData.set(oldTable)
+  tableData.set(clx, oldTable.length)
+  const word = arrayPatch(wordData)
+  const fib = fibOf(word)
+  word.set32(fib.fcClx, oldTable.length)
+  word.set32(fib.lcbClx, clx.length)
+  word.set32(fib.ccpText, text.length)
+  word.set32(fib.lcbPlcfBtePapx, 0)
+  return cfbOf([
+    { name: "Root Entry", type: 5, child: 1 },
+    { name: "WordDocument", type: 2, data: wordData, left: NOSTREAM, right: 2 },
+    { name: tableName, type: 2, data: tableData, left: NOSTREAM, right: NOSTREAM },
+  ])
+}
+
+/** A table without paragraph properties: one row of `n` cells, then `n` rows of one cell. */
+const wideThenTall = (n: number) => "a\x07".repeat(n) + "\x07" + "a\x07\x07".repeat(n)
+
+async function timedDoc(bytes: Uint8Array): Promise<{ out: unknown; ms: number }> {
+  const t0 = performance.now()
+  let out: unknown
+  try {
+    out = await extractDoc(bytes, P)
+  } catch (e) {
+    out = e
+  }
+  return { out, ms: performance.now() - t0 }
+}
+
 async function rejection(p: Promise<unknown>): Promise<unknown> {
   try {
     await p
@@ -210,6 +274,53 @@ describe("extractDoc: text of a real Word 97-2003 file", () => {
       word.set8(page + 4 * (crun + 1) + 13 * i, papxAt / 2)
     })
     expect(await extractDoc(bytes, P)).toBe("# " + ORACLE)
+  })
+})
+
+describe("extractDoc: tracked changes (sample-tracked.doc / .docx, one document, see make-tracked-fixture.ps1)", () => {
+  it("drops tracked deletions and keeps insertions, exactly like the DOCX reader", async () => {
+    const fromDocx = await extractDocx(fixture("sample-tracked.docx"), "sample-tracked.docx")
+    expect(fromDocx).toBe("Tracked changes test\n\nKeep this. Keep that. Added later.\n\nLast line.\n\n")
+    expect(await extractDoc(fixture("sample-tracked.doc"), P)).toBe(fromDocx)
+  })
+
+  it("still reads the text, deletions included, when the character property data is damaged", async () => {
+    const all = "Tracked changes test\n\nKeep this. Remove these words. Keep that. Added later.\n\nThis paragraph goes away.\n\nLast line.\n\n"
+    const tracked = (edit: (d: Doc) => void) => patchedDoc(edit, "sample-tracked.doc")
+    // the PlcfBteChpx runs far past the table stream
+    const plcOut = tracked(({ word, fib }) => word.set32(fib.lcbPlcfBteChpx, 0x7ffffff4))
+    // its first page number far past WordDocument
+    const pageOut = tracked(({ word, table, fib }) => {
+      const plc = word.u32(fib.fcPlcfBteChpx)
+      const n = (word.u32(fib.lcbPlcfBteChpx) - 4) / 8
+      table.set32(plc + 4 * (n + 1), 0x3fffff)
+    })
+    const page = (d: Doc) => {
+      const plc = d.word.u32(d.fib.fcPlcfBteChpx)
+      const n = (d.word.u32(d.fib.lcbPlcfBteChpx) - 4) / 8
+      expect(n).toBe(1)
+      return (d.table.u32(plc + 8) & 0x3fffff) * 512
+    }
+    // a run count whose arrays do not fit the page
+    const crunBig = tracked((d) => d.word.set8(page(d) + 511, 255))
+    // every CHPX size byte set so its sprms would run past the page
+    const cbOut = tracked((d) => {
+      const at = page(d)
+      const crun = d.word.u8(at + 511)
+      for (let j = 0; j < crun; j++) {
+        const b = d.word.u8(at + 4 * (crun + 1) + j)
+        if (b) d.word.set8(at + 2 * b, 0xff)
+      }
+    })
+    // the last page of WordDocument, whose run count would put its arrays past the stream's end
+    const crunPastEnd = tracked((d) => {
+      const plc = d.word.u32(d.fib.fcPlcfBteChpx)
+      const last = d.word.length / 512 - 1
+      d.table.set32(plc + 8, last)
+      d.word.set32(last * 512, 0) // rgfc[0]: the run would start at FC 0
+      d.word.set8(last * 512 + 511, 255)
+    })
+    for (const bytes of [plcOut, pageOut, crunBig, cbOut, crunPastEnd]) expect(await extractDoc(bytes, P)).toBe(all)
   })
 })
 
@@ -288,8 +399,13 @@ describe("extractDoc: damaged or hostile files", () => {
   })
 
   it("refuses obfuscated (XOR) documents with the same message", async () => {
-    const bytes = patchedDoc(({ word, fib }) => word.set16(fib.flags, word.u16(fib.flags) | 0x8000))
+    const bytes = patchedDoc(({ word, fib }) => word.set16(fib.flags, word.u16(fib.flags) | 0x0100 | 0x8000))
     expect(await rejection(extractDoc(bytes, P))).toBe(ENCRYPTED)
+  })
+
+  it("reads a document whose fObfuscated bit is set without fEncrypted ([MS-DOC]: then it is ignored)", async () => {
+    const bytes = patchedDoc(({ word, fib }) => word.set16(fib.flags, word.u16(fib.flags) | 0x8000))
+    expect(await extractDoc(bytes, P)).toBe(ORACLE)
   })
 
   it("refuses a WordDocument stream without the Word signature", async () => {
@@ -359,6 +475,34 @@ describe("extractDoc: damaged or hostile files", () => {
     await expect(extractDoc(huge, P)).rejects.toMatch(/damaged \(the text is longer than the piece table\)/)
     const negative = patchedDoc(({ word, fib }) => word.set32(fib.ccpText, 0xffffffff))
     await expect(extractDoc(negative, P)).rejects.toMatch(/damaged \(the text length is negative\)/)
+  })
+
+  it("pads short table rows to the widest row (the hand-built file reads like the fixture)", async () => {
+    expect(await extractDoc(bigDocWithText(wideThenTall(2) + "\r"), P)).toBe("| a | a |\n| --- | --- |\n| a |  |\n| a |  |\n\n")
+  })
+
+  it("refuses a table whose rows padded to the widest row would be too many cells, quickly", async () => {
+    // 2,301 rows × 2,300 columns from 11,502 characters (the reviewer's 0.05 MB file gave 192 MB).
+    const n = 2300
+    expect((n + 1) * n).toBeGreaterThan(MAX_RANGE_CELLS)
+    const { out, ms } = await timedDoc(bigDocWithText(wideThenTall(n) + "\r"))
+    expect(out).toBe(`A table in the Word 97-2003 document is too large (${n + 1} × ${n} cells).`)
+    expect(ms).toBeLessThan(1000)
+  })
+
+  it("reads a table of 200,000 one-cell rows (no argument-list limit on the row count)", async () => {
+    const { out, ms } = await timedDoc(bigDocWithText("a\x07\x07".repeat(200_000) + "\r"))
+    expect(out).toBe("| a |\n| --- |\n" + "| a |\n".repeat(199_999) + "\n")
+    expect(ms).toBeLessThan(1000)
+  })
+
+  it("counts the padded cells of all tables together", async () => {
+    // Each table alone is under the limit (1,751 × 1,750 = 3.06 million cells); both are not.
+    const n = 1750
+    expect((n + 1) * n).toBeLessThan(MAX_RANGE_CELLS)
+    const { out, ms } = await timedDoc(bigDocWithText(wideThenTall(n) + "between\r" + wideThenTall(n) + "\r"))
+    expect(out).toBe(`The tables in the Word 97-2003 document are too large (more than ${MAX_RANGE_CELLS} cells together).`)
+    expect(ms).toBeLessThan(1000)
   })
 
   it("still reads the text when the paragraph property table is damaged", async () => {

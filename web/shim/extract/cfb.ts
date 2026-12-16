@@ -31,6 +31,12 @@ const TYPE_STORAGE = 1
 const TYPE_STREAM = 2
 const TYPE_ROOT = 5
 
+/**
+ * Storages inside storages: real files go a few levels deep (ObjectPool/_1/…, an embedded
+ * object's own storages). Every path repeats the names above it, so depth costs memory per entry.
+ */
+const MAX_STORAGE_DEPTH = 64
+
 /** Same ceiling as one ZIP entry: no Office 97-2003 stream needs more. */
 const MAX_STREAM_BYTES = 256 * 1024 * 1024
 
@@ -76,6 +82,9 @@ export function openCompoundFile(bytes: Uint8Array): CompoundFile {
   }
 
   // ── FAT: its sectors come from the header DIFAT, then the DIFAT chain ──
+  // Each FAT sector maps `perSector` sectors, so the file never needs more than this many
+  // (one spare for writers that round up). A bigger count would size the table before any check.
+  if (fatSectorCount > Math.ceil(sectorCount / perSector) + 1) throw damaged("too many FAT sectors")
   const fatSectors: number[] = []
   for (let i = 0; i < HEADER_DIFAT_ENTRIES && fatSectors.length < fatSectorCount; i++) {
     const s = u32(0x4c + 4 * i)
@@ -192,22 +201,33 @@ export function openCompoundFile(bytes: Uint8Array): CompoundFile {
   const streams = new Map<string, Entry>()
   const shown: string[] = []
   const visited = new Set<number>()
-  const walk = (id: number, prefix: string) => {
-    if (id === NOSTREAM) return
+  // Iterative: the tree's depth comes from the file, so recursion could run out of stack.
+  // In-order, as the recursive walk did: left subtree, the entry (a storage's children next), right subtree.
+  type Task = { visit: number; prefix: string; depth: number } | { emit: Entry; path: string; depth: number }
+  const tasks: Task[] = [{ visit: root.child, prefix: "", depth: 0 }]
+  while (tasks.length > 0) {
+    const task = tasks.pop()!
+    if ("emit" in task) {
+      const e = task.emit
+      if (e.type === TYPE_STREAM) {
+        streams.set(task.path.toUpperCase(), e)
+        shown.push(task.path)
+      } else if (e.type === TYPE_STORAGE) {
+        if (task.depth >= MAX_STORAGE_DEPTH) throw damaged("storages are nested too deep")
+        tasks.push({ visit: e.child, prefix: task.path, depth: task.depth + 1 })
+      }
+      continue
+    }
+    const id = task.visit
+    if (id === NOSTREAM) continue
     if (id >= entries.length || visited.has(id)) throw damaged("the directory tree is broken")
     visited.add(id)
     const e = entries[id]
-    walk(e.left, prefix)
-    const path = prefix ? `${prefix}/${e.name}` : e.name
-    if (e.type === TYPE_STREAM) {
-      streams.set(path.toUpperCase(), e)
-      shown.push(path)
-    } else if (e.type === TYPE_STORAGE) {
-      walk(e.child, path)
-    }
-    walk(e.right, prefix)
+    const path = task.prefix ? `${task.prefix}/${e.name}` : e.name
+    // A stack: pushed last runs first.
+    const { prefix, depth } = task
+    tasks.push({ visit: e.right, prefix, depth }, { emit: e, path, depth }, { visit: e.left, prefix, depth })
   }
-  walk(root.child, "")
 
   const entryOf = (name: string): Entry => {
     const e = streams.get(name.toUpperCase())

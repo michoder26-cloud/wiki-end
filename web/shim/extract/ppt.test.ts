@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest"
 import { openCompoundFile } from "./cfb"
 import { extractPpt } from "./ppt"
 import { extractPptx } from "./pptx"
+import { cfbOf, NOSTREAM } from "./test-cfb"
 
 const fixture = (name: string) => new Uint8Array(readFileSync(new URL(`./fixtures/legacy/${name}`, import.meta.url)))
 
@@ -183,5 +184,155 @@ describe("extractPpt on damaged files (every length and offset comes from the fi
     expect(nest.length / 8).toBeGreaterThan(64)
     const file = patched("PowerPoint Document", drawing.at + 8, nest)
     expect(String(await fails(file))).toMatch(/damaged \(records are nested too deeply\)/)
+  })
+})
+
+// ── hand-built files: a "PowerPoint Document" stream written record by record ──
+
+const cat = (...parts: Uint8Array[]) => {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
+  let at = 0
+  for (const p of parts) {
+    out.set(p, at)
+    at += p.length
+  }
+  return out
+}
+const utf16 = (s: string) => {
+  const out = new Uint8Array(s.length * 2)
+  for (let i = 0; i < s.length; i++) out.set([s.charCodeAt(i) & 0xff, s.charCodeAt(i) >> 8], 2 * i)
+  return out
+}
+/** One record: header (version + instance, type, length), then `body`. */
+const rec = (type: number, body: Uint8Array, inst = 0, container = false) => {
+  const verInst = (inst << 4) | (container ? 0xf : 0)
+  return cat(new Uint8Array([verInst & 0xff, verInst >> 8, type & 0xff, type >> 8]), le32(body.length), body)
+}
+const box = (type: number, kids: Uint8Array[], inst = 0) => rec(type, cat(...kids), inst, true)
+const slidePersistAtom = (id: number) => rec(0x03f3, cat(le32(id), new Uint8Array(16)))
+const textHeader = (textType: number) => rec(0x0f9f, le32(textType))
+const textChars = (s: string) => rec(0x0fa0, utf16(s))
+const outlineRef = (index: number) => rec(0x0f9e, le32(index))
+/** A slide whose drawing has one text box (OfficeArtClientTextbox) per entry of `boxes`. */
+const slideRecord = (...boxes: Uint8Array[][]) =>
+  box(0x03ee, [box(0x040c, [box(0xf002, [box(0xf003, boxes.map((k) => box(0xf004, [box(0xf00d, k)])))])])])
+
+/** PersistDirectoryAtom: ids first, first + 1, … at `offsets` (split in runs of at most 4095). */
+const persistDir = (first: number, offsets: number[]) => {
+  const parts: Uint8Array[] = []
+  for (let k = 0; k < offsets.length; k += 0xfff) {
+    const run = offsets.slice(k, k + 0xfff)
+    parts.push(le32((first + k) | (run.length << 20)), ...run.map(le32))
+  }
+  return rec(0x1772, cat(...parts))
+}
+/** UserEditAtom: the previous edit (0 = none), its persist directory, the document's persist id 1. */
+const userEdit = (lastEdit: number, dirAt: number) =>
+  rec(0x0ff5, cat(le32(0), le32(0x03000000), le32(lastEdit), le32(dirAt), le32(1), le32(0), le32(0)))
+
+/** A .ppt holding only the given stream (no Current User: the reader takes the last user edit). */
+const pptFile = (stream: Uint8Array) =>
+  cfbOf([
+    { name: "Root Entry", type: 5, child: 1 },
+    { name: "PowerPoint Document", type: 2, data: stream, left: NOSTREAM, right: NOSTREAM },
+  ])
+
+/**
+ * DocumentContainer (its SlideListWithText holds `list`), then `slides`; persist id 1 is
+ * the document, ids 2, 3, … the slides. Returns the stream so far and the offsets.
+ */
+function pptBody(list: Uint8Array[], slides: Uint8Array[]) {
+  const document = box(0x03e8, [box(0x0ff0, list, 0)])
+  const slideAt: number[] = []
+  let at = document.length
+  for (const s of slides) {
+    slideAt.push(at)
+    at += s.length
+  }
+  return { body: cat(document, ...slides), offsets: [0, ...slideAt] }
+}
+/** A whole file with one edit and one persist directory. */
+function pptOf(list: Uint8Array[], slides: Uint8Array[], offsets?: (o: number[]) => number[]): Uint8Array {
+  const { body, offsets: o } = pptBody(list, slides)
+  const dir = persistDir(1, offsets ? offsets(o) : o)
+  return pptFile(cat(body, dir, userEdit(0, body.length)))
+}
+
+const timed = async (bytes: Uint8Array) => {
+  const t0 = performance.now()
+  let out: unknown
+  try {
+    out = await extractPpt(bytes, "hostile.ppt")
+  } catch (e) {
+    out = e
+  }
+  return { out, ms: performance.now() - t0 }
+}
+
+describe("extractPpt on hand-built files", () => {
+  it("reads a hand-built file (the builder makes what the reader expects)", async () => {
+    const file = pptOf([slidePersistAtom(2)], [slideRecord([textHeader(0), textChars("Hello")], [textHeader(1), textChars("World")])])
+    expect(await extractPpt(file, "x.ppt")).toBe("## Slide 1\n\n**Hello**\n\n- World\n\n")
+  })
+
+  it("outputs a slide listed many times in the slide list only once", async () => {
+    const big = "x".repeat(2000)
+    const list = Array.from({ length: 20_000 }, () => slidePersistAtom(2))
+    const { out, ms } = await timed(pptOf(list, [slideRecord([textHeader(0), textChars(big)])]))
+    expect(String(out).length).toBeLessThan(3000)
+    expect(out).toBe(`## Slide 1\n\n**${big}**\n\n\n`)
+    expect(ms).toBeLessThan(1000)
+  })
+
+  it("outputs a slide named by several persist ids (all at one offset) only once", async () => {
+    const big = "y".repeat(2000)
+    const list = Array.from({ length: 4000 }, (_, i) => slidePersistAtom(2 + i))
+    // ids 2 … 4001 all point at the one slide record
+    const file = pptOf(list, [slideRecord([textHeader(0), textChars(big)])], (o) => [o[0], ...list.map(() => o[1])])
+    const { out, ms } = await timed(file)
+    expect(String(out).length).toBeLessThan(3000)
+    expect(out).toBe(`## Slide 1\n\n**${big}**\n\n\n`)
+    expect(ms).toBeLessThan(1000)
+  })
+
+  it("reads a persist directory shared by many user edits once", async () => {
+    const { body, offsets } = pptBody([slidePersistAtom(2)], [slideRecord([textHeader(0), textChars("Shared")])])
+    // ids 1, 2 are the document and the slide; then 100,000 more entries.
+    const dir = persistDir(1, [...offsets, ...Array.from({ length: 100_000 }, () => 0)])
+    const edits: Uint8Array[] = []
+    let at = body.length + dir.length
+    for (let k = 0; k < 2000; k++) {
+      edits.push(userEdit(k === 0 ? 0 : at - 36, body.length))
+      at += 36
+    }
+    const { out, ms } = await timed(pptFile(cat(body, dir, ...edits)))
+    expect(out).toBe("## Slide 1\n\n**Shared**\n\n\n")
+    expect(ms).toBeLessThan(1000)
+  })
+
+  it("lets the newest edit's persist directory win, also when an older edit shares it", async () => {
+    const { body, offsets } = pptBody([slidePersistAtom(2)], [slideRecord([textHeader(0), textChars("Old")]), slideRecord([textHeader(0), textChars("New")])])
+    const oldDir = persistDir(1, [offsets[0], offsets[1]])
+    const newDir = persistDir(2, [offsets[2]])
+    const oldAt = body.length
+    const newAt = oldAt + oldDir.length
+    const e1 = newAt + newDir.length // oldest: the new directory
+    const e2 = e1 + 36 // then the old one
+    const e3 = e2 + 36 // newest: the new directory again
+    const stream = cat(body, oldDir, newDir, userEdit(0, newAt), userEdit(e1, oldAt), userEdit(e2, newAt))
+    expect(e3).toBe(stream.length - 36)
+    expect(await extractPpt(pptFile(stream), "x.ppt")).toBe("## Slide 1\n\n**New**\n\n\n")
+  })
+
+  it("counts OutlineTextRefAtom indexes by TextHeaderAtom, also for headers without a text atom", async () => {
+    // The slide list holds three texts: an empty one (header only), "Alpha", "Beta".
+    const list = [slidePersistAtom(2), textHeader(4), textHeader(4), textChars("Alpha"), textHeader(4), textChars("Beta")]
+    const slide = slideRecord([outlineRef(1)], [outlineRef(2)])
+    expect(await extractPpt(pptOf(list, [slide]), "x.ppt")).toBe("## Slide 1\n\n**Alpha**\n\n- Beta\n\n")
+  })
+
+  it("takes the first title that has text as the slide title, not an empty title placeholder", async () => {
+    const slide = slideRecord([textHeader(4), textChars("Body")], [textHeader(0)], [textHeader(6), textChars("Centered title")])
+    expect(await extractPpt(pptOf([slidePersistAtom(2)], [slide]), "x.ppt")).toBe("## Slide 1\n\n**Centered title**\n\n- Body\n\n")
   })
 })

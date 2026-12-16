@@ -95,7 +95,14 @@ export async function extractZipDocument(bytes: Uint8Array, path: string): Promi
   const extractor = ZIP_EXTRACTORS[ext]
   if (!extractor) throw notAvailableMessage(path)
   if (OOXML.has(ext) && isCompoundFile(bytes)) throw "Encrypted or password-protected documents are not supported"
-  return extractor(bytes, path)
+  try {
+    return await extractor(bytes, path)
+  } catch (e) {
+    // Readers throw plain strings. Anything else (RangeError: out of stack or memory, a TypeError
+    // from a file shaped in a way no check caught) would reach the user raw: say it in words instead.
+    if (typeof e === "string") throw e
+    throw `Failed to read '${baseNameOf(path)}': the document is too large or damaged.`
+  }
 }
 
 export async function extractDocumentText(bytes: Uint8Array, path: string, pdfjs?: () => Promise<PdfjsModule>): Promise<string> {

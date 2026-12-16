@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { openCompoundFile } from "./cfb"
 import { extractSpreadsheet } from "./sheet"
+import { cfbOf } from "./test-cfb"
 import { extractXls, readXls } from "./xls"
 
 const fixture = (name: string) => new Uint8Array(readFileSync(new URL(`./fixtures/legacy/${name}`, import.meta.url)))
@@ -295,4 +296,33 @@ describe("extractXls safeguards", () => {
     const file = patched((_s, dv) => dv.setUint16(4, 0x500, true)) // BOF vers: BIFF5
     await fails(file).toMatch(/only Excel 97-2003 \(BIFF8\) workbooks are supported/)
   })
+
+  it("a sheet list far longer than any real workbook (each sheet checked against every earlier one)", async () => {
+    // 10,001 empty sheets (BOF + EOF each) in a 0.4 MB file. Unchecked, 40,000 of them take ~2.6 s,
+    // and ~12 MB of them outlast the worker's 120 s timeout.
+    const file = manySheets(10_001)
+    const t0 = performance.now()
+    await fails(file).toBe("Failed to open spreadsheet 'sample.xls': the workbook has more than 10000 sheets")
+    expect(performance.now() - t0).toBeLessThan(1000)
+  })
+
+  it("many sheets under the cap still read, in their order", async () => {
+    const sheets = readXls(manySheets(300))
+    expect(sheets.length).toBe(300)
+    expect(sheets[0].name).toBe("S1")
+    expect(sheets[299].name).toBe("S300")
+  })
 })
+
+/** A compound file whose Workbook stream has `n` empty worksheets, S1 … Sn. */
+function manySheets(n: number): Uint8Array {
+  const bof = (dt: number) => rec(BOF, u16(0x600), u16(dt), u16(0), u16(0), u32(0), u32(0x600))
+  const recs: Rec[] = [bof(0x5)]
+  for (let i = 1; i <= n; i++) {
+    const name = `S${i}`
+    recs.push(rec(BOUNDSHEET, u32(0), [0, 0], [name.length, 0], [...name].map((c) => c.charCodeAt(0))))
+  }
+  recs.push(rec(EOF))
+  for (let i = 1; i <= n; i++) recs.push(bof(0x10), rec(EOF))
+  return cfbOf([{ name: "Root Entry", type: 5, child: 1 }, { name: "Workbook", type: 2, data: serialize(recs) }])
+}

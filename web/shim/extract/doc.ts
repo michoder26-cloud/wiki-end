@@ -5,7 +5,9 @@
  *
  * Only the main document text is read (CP 0 .. ccpText): headers, footers,
  * footnotes, comments and text boxes live in later CP ranges and are left out,
- * as are character formats (bold / italic) and list numbering.
+ * as are character formats (bold / italic) and list numbering. Text deleted
+ * with tracked changes (sprmCFRMarkDel in the CHPX pages) is left out, like
+ * w:delText in the DOCX reader; tracked insertions are ordinary text.
  *
  * The text is rebuilt from the piece table in the CLX of the table stream:
  * each piece is a run of characters, 8-bit Windows-1252 ("compressed") or
@@ -20,6 +22,7 @@
  */
 import { openCompoundFile } from "./cfb"
 import { decodeCp1252 } from "./cp1252"
+import { MAX_RANGE_CELLS } from "./sheet"
 
 const ENCRYPTED = "Encrypted or password-protected documents are not supported"
 const NO_TEXT = "[Document: no extractable text found in .doc file]"
@@ -28,7 +31,6 @@ const damaged = (why: string) => `The Word 97-2003 document is damaged (${why}).
 const WORD_IDENT = 0xa5ec
 const F_ENCRYPTED = 0x0100
 const F_WHICH_TBL_STM = 0x0200
-const F_OBFUSCATED = 0x8000
 const FKP_SIZE = 512
 
 // sprms (paragraph properties) that shape the output
@@ -37,6 +39,8 @@ const SPRM_P_F_TTP = 0x2417
 const SPRM_P_ITAP = 0x6649
 const SPRM_P_CHG_TABS = 0xc615
 const SPRM_T_DEF_TABLE = 0xd608
+// sprm (character property): the text is a tracked deletion
+const SPRM_C_F_RMARK_DEL = 0x0800
 
 interface Bytes {
   data: Uint8Array
@@ -69,6 +73,8 @@ interface Fib {
   ccpText: number
   fcClx: number
   lcbClx: number
+  fcPlcfBteChpx: number
+  lcbPlcfBteChpx: number
   fcPlcfBtePapx: number
   lcbPlcfBtePapx: number
   fcStshf: number
@@ -79,7 +85,8 @@ function readFib(word: Bytes): Fib {
   const len = word.data.length
   if (len < 34 || word.u16(0) !== WORD_IDENT) throw "This is not a Word 97-2003 document (no Word file header)."
   const flags = word.u16(0x0a)
-  if (flags & (F_ENCRYPTED | F_OBFUSCATED)) throw ENCRYPTED
+  // fObfuscated (0x8000) only says which kind of encryption; [MS-DOC] ignores it without fEncrypted.
+  if (flags & F_ENCRYPTED) throw ENCRYPTED
   // Word 97 writes nFib 0xC1; Word 6.0 / 95 (0x65-0x69) use an older FIB layout.
   if (word.u16(2) < 0xc0) throw "Word 6.0/95 documents are not supported; save the file in a newer Word format."
 
@@ -100,6 +107,8 @@ function readFib(word: Bytes): Fib {
     ccpText: word.i32(lw + 12),
     fcStshf: entry(2),
     lcbStshf: entry(3),
+    fcPlcfBteChpx: entry(24),
+    lcbPlcfBteChpx: entry(25),
     fcPlcfBtePapx: entry(26),
     lcbPlcfBtePapx: entry(27),
     fcClx: entry(66),
@@ -198,26 +207,31 @@ interface Pap {
   rowEnd: boolean
 }
 
-/**
- * Looks up the paragraph properties at a byte offset of WordDocument, or null
- * when the PAPX data does not cover it or is damaged (never throws).
- */
-function paragraphProps(word: Bytes, table: Bytes, fib: Fib): (fc: number) => Pap | null {
-  const tlen = table.data.length
-  const lcb = fib.lcbPlcfBtePapx
-  if (lcb < 12 || (lcb - 4) % 8 !== 0 || !inside(fib.fcPlcfBtePapx, lcb, tlen)) return () => null
-  const n = (lcb - 4) / 8
-  const plc = fib.fcPlcfBtePapx
-  const fcAt = (i: number) => table.u32(plc + 4 * i)
-  const pnAt = (i: number) => table.u32(plc + 4 * (n + 1) + 4 * i) & 0x3fffff
-  const cache = new Map<string, Pap | null>()
+/** A run of an FKP page: its page offset, its index, and the bOffset byte stored for it. */
+interface FkpRun {
+  page: number
+  index: number
+  bOffset: number
+}
 
-  const papInPage = (pn: number, fc: number): Pap | null => {
+/**
+ * Finds the FKP run (paragraph or character run) that holds byte offset `fc` of
+ * WordDocument, through a PlcfBte (fc / lcb from the FIB) and the 512-byte FKP
+ * page it names. `entry` is the size of each run's entry after rgfc: 13 for PAPX
+ * (BxPap), 1 for CHPX. Null when the data does not cover `fc` or is damaged.
+ */
+function fkpRuns(word: Bytes, table: Bytes, fcPlc: number, lcb: number, entry: number): (fc: number) => FkpRun | null {
+  if (lcb < 12 || (lcb - 4) % 8 !== 0 || !inside(fcPlc, lcb, table.data.length)) return () => null
+  const n = (lcb - 4) / 8
+  const fcAt = (i: number) => table.u32(fcPlc + 4 * i)
+  const pnAt = (i: number) => table.u32(fcPlc + 4 * (n + 1) + 4 * i) & 0x3fffff
+
+  const runInPage = (pn: number, fc: number): FkpRun | null => {
     const page = pn * FKP_SIZE
     if (!inside(page, FKP_SIZE, word.data.length)) return null
     const crun = word.u8(page + FKP_SIZE - 1)
-    if (crun === 0 || 4 * (crun + 1) + 13 * crun > FKP_SIZE - 1) return null
-    // rgfc: crun + 1 ascending FCs; paragraph j covers [rgfc[j], rgfc[j+1]).
+    if (crun === 0 || 4 * (crun + 1) + entry * crun > FKP_SIZE - 1) return null
+    // rgfc: crun + 1 ascending FCs; run j covers [rgfc[j], rgfc[j+1]).
     let lo = 0
     let hi = crun - 1
     if (fc < word.u32(page) || fc >= word.u32(page + 4 * crun)) return null
@@ -226,11 +240,7 @@ function paragraphProps(word: Bytes, table: Bytes, fib: Fib): (fc: number) => Pa
       if (word.u32(page + 4 * mid) <= fc) lo = mid
       else hi = mid - 1
     }
-    const key = `${pn}:${lo}`
-    if (cache.has(key)) return cache.get(key)!
-    const pap = parsePapx(word, page, word.u8(page + 4 * (crun + 1) + 13 * lo))
-    cache.set(key, pap)
-    return pap
+    return { page, index: lo, bOffset: word.u8(page + 4 * (crun + 1) + entry * lo) }
   }
 
   return (fc) => {
@@ -242,7 +252,104 @@ function paragraphProps(word: Bytes, table: Bytes, fib: Fib): (fc: number) => Pa
       if (fcAt(mid) <= fc) lo = mid
       else hi = mid - 1
     }
-    return papInPage(pnAt(lo), fc)
+    return runInPage(pnAt(lo), fc)
+  }
+}
+
+/**
+ * Looks up the paragraph properties at a byte offset of WordDocument, or null
+ * when the PAPX data does not cover it or is damaged (never throws).
+ */
+function paragraphProps(word: Bytes, table: Bytes, fib: Fib): (fc: number) => Pap | null {
+  const runAt = fkpRuns(word, table, fib.fcPlcfBtePapx, fib.lcbPlcfBtePapx, 13)
+  const cache = new Map<string, Pap | null>()
+  return (fc) => {
+    const run = runAt(fc)
+    if (!run) return null
+    const key = `${run.page}:${run.index}`
+    if (cache.has(key)) return cache.get(key)!
+    const pap = parsePapx(word, run.page, run.bOffset)
+    cache.set(key, pap)
+    return pap
+  }
+}
+
+/**
+ * Whether the character at a byte offset of WordDocument is a tracked deletion
+ * (sprmCFRMarkDel in its CHPX); false when the CHPX data does not cover it or is
+ * damaged (never throws).
+ */
+function deletedText(word: Bytes, table: Bytes, fib: Fib): (fc: number) => boolean {
+  const runAt = fkpRuns(word, table, fib.fcPlcfBteChpx, fib.lcbPlcfBteChpx, 1)
+  const cache = new Map<number, boolean>()
+  return (fc) => {
+    const run = runAt(fc)
+    if (!run || run.bOffset === 0) return false
+    const key = run.page + run.index // pages are 512 apart, a page has under 256 runs
+    let deleted = cache.get(key)
+    if (deleted === undefined) {
+      deleted = chpxDeletes(word, run.page, run.bOffset)
+      cache.set(key, deleted)
+    }
+    return deleted
+  }
+}
+
+function chpxDeletes(word: Bytes, page: number, bOffset: number): boolean {
+  const pageEnd = page + FKP_SIZE - 1
+  const off = page + 2 * bOffset
+  if (off >= pageEnd) return false
+  const start = off + 1
+  const end = start + word.u8(off)
+  if (end > pageEnd) return false
+  let deleted = false
+  forEachSprm(word, start, end, (sprm, p) => {
+    // A Bool8 / ToggleOperand: 1 and 0x81 (the opposite of the style, which never deletes) mean deleted.
+    if (sprm === SPRM_C_F_RMARK_DEL) deleted = (word.u8(p) & 0x7f) === 1
+  })
+  return deleted
+}
+
+/**
+ * Calls `fn` with each sprm of the grpprl [start, end) and where its operand starts;
+ * stops at the first one whose operand would run past `end`.
+ */
+function forEachSprm(word: Bytes, start: number, end: number, fn: (sprm: number, operandAt: number) => void): void {
+  let p = start
+  while (p + 2 <= end) {
+    const sprm = word.u16(p)
+    p += 2
+    let operand: number
+    switch (sprm >> 13) {
+      case 0:
+      case 1:
+        operand = 1
+        break
+      case 2:
+      case 4:
+      case 5:
+        operand = 2
+        break
+      case 3:
+        operand = 4
+        break
+      case 7:
+        operand = 3
+        break
+      default:
+        if (p >= end) return
+        if (sprm === SPRM_T_DEF_TABLE) {
+          if (p + 2 > end) return
+          operand = word.u16(p) + 1
+        } else if (sprm === SPRM_P_CHG_TABS && word.u8(p) === 255) {
+          return // the long form of tab changes; nothing after it matters here
+        } else {
+          operand = word.u8(p) + 1
+        }
+    }
+    if (p + operand > end) return
+    fn(sprm, p)
+    p += operand
   }
 }
 
@@ -265,53 +372,29 @@ function parsePapx(word: Bytes, page: number, bOffset: number): Pap | null {
   }
   if (size < 2 || start + size > pageEnd) return null
   pap.istd = word.u16(start)
-  const end = start + size
-  let p = start + 2
-  while (p + 2 <= end) {
-    const sprm = word.u16(p)
-    p += 2
-    let operand: number
-    switch (sprm >> 13) {
-      case 0:
-      case 1:
-        operand = 1
-        break
-      case 2:
-      case 4:
-      case 5:
-        operand = 2
-        break
-      case 3:
-        operand = 4
-        break
-      case 7:
-        operand = 3
-        break
-      default:
-        if (p >= end) return pap
-        if (sprm === SPRM_T_DEF_TABLE) {
-          if (p + 2 > end) return pap
-          operand = word.u16(p) + 1
-        } else if (sprm === SPRM_P_CHG_TABS && word.u8(p) === 255) {
-          return pap // the long form of tab changes; nothing after it matters here
-        } else {
-          operand = word.u8(p) + 1
-        }
-    }
-    if (p + operand > end) return pap
+  forEachSprm(word, start + 2, start + size, (sprm, p) => {
     if (sprm === SPRM_P_F_IN_TABLE) pap.inTable = word.u8(p) !== 0
     else if (sprm === SPRM_P_F_TTP) pap.rowEnd = word.u8(p) !== 0
     else if (sprm === SPRM_P_ITAP && word.u32(p) > 0) pap.inTable = true
-    p += operand
-  }
+  })
   return pap
 }
 
 // ── Markdown ──
 
-function tableMarkdown(rows: string[][]): string {
+/**
+ * Every row is padded to the widest one, so a few characters (one wide row, many
+ * one-cell rows) could ask for rows × columns cells. Like a spreadsheet's used range,
+ * that is capped at MAX_RANGE_CELLS, for one table and for all tables together.
+ */
+function tableMarkdown(rows: string[][], budget: { cells: number }): string {
   if (!rows.length) return ""
-  const maxCols = Math.max(0, ...rows.map((r) => r.length))
+  let maxCols = 0
+  for (const r of rows) maxCols = Math.max(maxCols, r.length)
+  const cells = rows.length * maxCols
+  if (cells > MAX_RANGE_CELLS) throw `A table in the Word 97-2003 document is too large (${rows.length} × ${maxCols} cells).`
+  if (cells > budget.cells) throw `The tables in the Word 97-2003 document are too large (more than ${MAX_RANGE_CELLS} cells together).`
+  budget.cells -= cells
   let out = ""
   rows.forEach((row, i) => {
     const padded = row.map((c) => c.split("|").join("\\|"))
@@ -350,6 +433,7 @@ export async function extractDoc(bytes: Uint8Array, _path: string): Promise<stri
   if (fib.ccpText > word.data.length) throw damaged("the text is longer than the WordDocument stream")
 
   const papAt = paragraphProps(word, table, fib)
+  const deletedAt = deletedText(word, table, fib)
   const headings = headingLevels(table, fib)
 
   let out = ""
@@ -361,6 +445,7 @@ export async function extractDoc(bytes: Uint8Array, _path: string): Promise<stri
   // Fields: 0x13 code 0x14 result 0x15. A frame is "hidden" while in its code part.
   const fieldInResult: boolean[] = []
   let hiddenFrames = 0
+  const tableCells = { cells: MAX_RANGE_CELLS }
 
   const flushTable = () => {
     if (cellParts.length) {
@@ -368,7 +453,7 @@ export async function extractDoc(bytes: Uint8Array, _path: string): Promise<stri
       cellParts = []
     }
     if (row.length) rows.push(row)
-    out += tableMarkdown(rows)
+    out += tableMarkdown(rows, tableCells)
     rows = []
     row = []
   }
@@ -448,7 +533,9 @@ export async function extractDoc(bytes: Uint8Array, _path: string): Promise<stri
           if (fieldInResult.length && !fieldInResult.pop()) hiddenFrames--
           break
         default: {
-          if (hiddenFrames > 0) break
+          // Only text is dropped from a tracked deletion: paragraph, cell and field marks keep
+          // the structure, as the DOCX reader keeps a w:p whose mark is deleted.
+          if (hiddenFrames > 0 || deletedAt(fc)) break
           if (ch === 0x0b) para += "\n" // line break
           else if (ch === 0x09) para += "\t"
           else if (ch === 0x1e) para += "-" // non-breaking hyphen
