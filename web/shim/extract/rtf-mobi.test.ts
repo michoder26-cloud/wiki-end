@@ -152,16 +152,28 @@ describe("MOBI (ebook.rs extract_mobi)", () => {
 })
 
 describe("dispatcher", () => {
-  it("routes .rtf and .mobi, and names legacy formats it cannot read", async () => {
-    const { extractDocumentText, isLegacyFormat } = await import("./index")
+  it("routes .rtf and .mobi, and has a reader for every Office format", async () => {
+    const { extractDocumentText, isLegacyFormat, OFFICE_EXTS } = await import("./index")
     expect(await extractDocumentText(rtf("{\\rtf1 Hi\\par}"), RP)).toBe("Hi")
     expect((await extractDocumentText(mobiOf({ fullName: "B", records: [new TextEncoder().encode("Body")] }), MP)).endsWith("\n\nBody")).toBe(true)
-    for (const ext of ["doc", "xls", "ppt", "pps", "pot", "xlsb"]) {
-      expect(isLegacyFormat(`/x/a.${ext}`)).toBe(true)
-      await expect(extractDocumentText(new Uint8Array(8), `/x/a.${ext}`)).rejects.toBe(
-        `Text extraction for .${ext} files is not available in the web version yet. Add a text or Markdown version of 'a.${ext}' instead.`,
-      )
-    }
+    for (const ext of OFFICE_EXTS) expect(isLegacyFormat(`/x/a.${ext}`)).toBe(false)
+  })
+
+  it("reads the Office 97-2003 formats and .xlsb through the dispatcher", async () => {
+    const { extractDocumentText } = await import("./index")
+    const { readFileSync } = await import("node:fs")
+    const legacy = (name: string) => new Uint8Array(readFileSync(new URL(`./fixtures/legacy/${name}`, import.meta.url)))
+    expect(await extractDocumentText(legacy("sample.doc"), "/x/a.doc")).toContain("สวัสดี wiki-end")
+    expect(await extractDocumentText(legacy("sample.xls"), "/x/a.xls")).toContain("| Apple | 42 | 2026-12-16 | true |")
+    expect(await extractDocumentText(legacy("sample.xlsb"), "/x/a.xlsb")).toContain("| Apple | 42 | 2026-12-16 | true |")
+    const slides = await extractDocumentText(legacy("sample.ppt"), "/x/a.ppt")
+    expect(slides).toContain("**Legacy slides test**")
+    for (const ext of ["pps", "pot"]) expect(await extractDocumentText(legacy("sample.ppt"), `/x/a.${ext}`)).toBe(slides)
+  })
+
+  it("reads a '.doc' that is really an RTF file (Word and WordPad save those)", async () => {
+    const { extractDocumentText } = await import("./index")
+    expect(await extractDocumentText(rtf("{\\rtf1 Saved as doc\\par}"), "/x/old.doc")).toBe("Saved as doc")
   })
 
   it("refuses an encrypted OOXML file (an OLE container) with the AnyDoc message", async () => {

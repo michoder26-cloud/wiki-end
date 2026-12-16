@@ -38,7 +38,7 @@ function fakeServer(files: Record<string, Uint8Array | string>, overrides: Parti
     switch (cmd) {
       case "read_file":
       case "preprocess_file":
-        if (/\.(pdf|docx?|pptx|xlsx|odt|epub|xlsb)$/.test(path)) throw notAvailable(path)
+        if (/\.(pdf|docx?|pptx|xlsx|odt|epub|xlsb|pages)$/.test(path)) throw notAvailable(path)
         return new TextDecoder().decode(store.get(path))
       case "read_file_as_base64": {
         const bytes = store.get(path)
@@ -63,10 +63,10 @@ const cmds = createExtractCommands({ loadPdfjs: async () => lib, runInWorker: fa
 
 describe("isExtractable", () => {
   it("covers the formats the browser can read", () => {
-    for (const p of ["a.pdf", "a.DOCX", "a.docm", "a.pptx", "a.ppsx", "a.xlsx", "a.xlsm", "a.ods", "a.odt", "a.odp", "a.epub", "a.rtf", "a.mobi"]) {
+    for (const p of ["a.pdf", "a.DOCX", "a.docm", "a.pptx", "a.ppsx", "a.xlsx", "a.xlsm", "a.ods", "a.odt", "a.odp", "a.epub", "a.rtf", "a.mobi", "a.doc", "a.xls", "a.xlsb", "a.ppt", "a.pps", "a.pot"]) {
       expect(isExtractable(`/x/${p}`)).toBe(true)
     }
-    for (const p of ["a.md", "a.txt", "a.org", "a.png", "a.xlsb", "a.doc", "a.xls", "a.ppt", "noext"]) expect(isExtractable(`/x/${p}`)).toBe(false)
+    for (const p of ["a.md", "a.txt", "a.org", "a.png", "a.pages", "a.key", "noext"]) expect(isExtractable(`/x/${p}`)).toBe(false)
   })
 })
 
@@ -133,7 +133,7 @@ describe("read_file", () => {
   })
 
   it("leaves formats without a browser parser to the server's message", async () => {
-    const path = `${SOURCES}/b.xlsb`
+    const path = `${SOURCES}/b.pages`
     const s = fakeServer({ [path]: "x" })
     await expect(cmds.read_file({ path }, s.next)).rejects.toBe(notAvailable(path))
     expect(s.calls.map((c) => c.cmd)).toEqual(["read_file"])
