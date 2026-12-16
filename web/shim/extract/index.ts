@@ -4,14 +4,18 @@
  *
  * Errors are thrown as plain strings, like the Rust commands' `Err(String)`.
  */
+import { extractDoc } from "./doc"
 import { extractDocx } from "./docx"
 import { extractEpub } from "./epub"
 import { extractMobi } from "./mobi"
 import { extractOdfText } from "./odf"
 import { extractPdfText, type PdfjsModule } from "./pdf"
+import { extractPpt } from "./ppt"
 import { extractPptx } from "./pptx"
 import { extractRtf } from "./rtf"
 import { extractSpreadsheet } from "./sheet"
+import { extractXls } from "./xls"
+import { extractXlsb } from "./xlsb"
 
 /** fs.rs OFFICE_EXTS: the cache for these needs the `.txt.parser` marker. */
 export const OFFICE_EXTS = ["doc", "docx", "docm", "ppt", "pps", "pot", "pptx", "pptm", "ppsx", "ppsm", "xls", "xlsx", "xlsm", "xlsb", "odt", "ods", "odp", "rtf"]
@@ -40,9 +44,21 @@ const ZIP_EXTRACTORS: Record<string, ZipExtractor> = {
   epub: extractEpub,
   mobi: extractMobi,
   rtf: async (bytes, path) => extractRtf(bytes, path),
+  // Office 97-2003 (OLE compound files) and the Excel binary workbook.
+  doc: async (bytes, path) => (isRtf(bytes) ? extractRtf(bytes, path) : extractDoc(bytes, path)),
+  xls: extractXls,
+  xlsb: extractXlsb,
+  ppt: extractPpt,
+  pps: extractPpt,
+  pot: extractPpt,
 }
 
-/** Office formats with no browser parser (binary OLE formats and XLSB). The server's message is kept. */
+/** Word and WordPad can save RTF under a .doc name. */
+function isRtf(bytes: Uint8Array): boolean {
+  return bytes.length >= 5 && String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4]) === "{\\rtf"
+}
+
+/** Office formats with no browser parser (none left; kept so a new format falls back to the server's message). */
 const LEGACY_EXTS = new Set(OFFICE_EXTS.filter((e) => !(e in ZIP_EXTRACTORS)))
 
 export function isLegacyFormat(path: string): boolean {
