@@ -40,7 +40,7 @@ Commands the app calls that had no web answer (found by scanning every `invoke("
 | web_search | server (`web/worker/src/websearch.ts`) | done (96f987e, merged 98b32e4); not yet tried against a real search service |
 | agent_start_turn_stream, agent_start_turn, agent_cancel_turn | browser (`web/shim/agent/`) | done (merged 601ba33); a real chat turn checked in the browser with a local stand-in AI (search, then answer with a reference) |
 | agent_list_skills (+ agent_load_skills, agent_tool) | server (`web/worker/src/agent/`) | done (d4b6555, merged 117929f) |
-| read_file / preprocess_file for PDF, Office, e-book; extract_and_save_pdf_images_cmd, extract_and_save_office_images_cmd | browser (`web/shim/extract/`, wired in core.ts cac5924) | done (merged 2cd1d43); legacy .doc/.xls/.ppt/.xlsb still not readable |
+| read_file / preprocess_file for PDF, Office, e-book; extract_and_save_pdf_images_cmd, extract_and_save_office_images_cmd | browser (`web/shim/extract/`, wired in core.ts cac5924) | done (merged 2cd1d43); legacy .doc/.xls/.xlsb/.ppt/.pps/.pot too (cfb.ts + doc/xls/xlsb/ppt.ts, f8fd08d), tested against Office 2016 files |
 | vector_upsert_chunks, vector_search_chunks, vector_delete_page, vector_count_chunks, vector_clear_chunks, embedding_fetch, embedding_fetch_batch (+ vector branches of search_project) | server (`web/worker/src/vectors.ts`, `embedding.ts`) | done (merged); chat wiki.search uses it too (d2afedd) |
 | Desktop-only settings screens | hidden or replaced on the web (c38b88d); MinerU cloud in the server still to do | done, browser-checked |
 | MinerU cloud PDF parsing (src/lib/mineru.ts through the http shim) | server relay `POST /api/relay` (`web/worker/src/relay.ts`, allow-list `relay-rules.ts`) | done (ad63ebc); tested against a fake MinerU only, never the real service (no key, calls cost money); the settings note still says Cloud does not work |
@@ -49,5 +49,5 @@ Still open after the current branches:
 - (done, ad63ebc) MinerU cloud through the server: mineru.net refuses browser calls (checked 2026-12-14: preflight from another origin gets 403 with no CORS header). The Worker now relays exactly the MinerU addresses; the browser still unpacks the ZIP. Settings note updated (8475d8c). Open: a try with a real MinerU token.
 - (done) Chat panel "open generated output directory" button hidden on the web.
 - (done) Independent review fixes: zip bombs in import and document readers, `Wiki/` write path, vector cache and topK cap, LanceDB folder skipped on import. See TDD-EVIDENCE.md, phase 2.
-- Still not readable: legacy binary .doc, .xls, .ppt, .xlsb.
-- Not tested with real paid services (AI, embeddings, web search key, MinerU account) and not yet deployed to Cloudflare.
+- (done, f8fd08d) Legacy binary .doc, .xls, .xlsb, .ppt/.pps/.pot are read in the browser. Not read: headers, footers, footnotes, speaker notes, Excel 95 and Word 95 files.
+- Not tested with real paid services (AI, embeddings, web search key, MinerU account) (the app itself is deployed to the owner's Cloudflare since 2026-12-14).
