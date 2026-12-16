@@ -9,7 +9,7 @@
 import { attr, childElements, findAll, firstChild, isElement, localName, parseXml, type XmlElement } from "./xml"
 import { errorText, openZip, resolveZipPath, type ZipArchive } from "./zip"
 
-type Cell =
+export type Cell =
   | { kind: "empty" }
   | { kind: "string"; value: string }
   | { kind: "float"; value: number }
@@ -18,14 +18,14 @@ type Cell =
   | { kind: "datetime"; value: number; duration: boolean; is1904: boolean }
   | { kind: "iso"; value: string }
 
-interface Sheet {
+export interface Sheet {
   name: string
   /** Sparse cells: row → col → cell. */
   cells: Map<number, Map<number, Cell>>
 }
 
 /** Hard cap on the used range we materialise (calamine has none and would just run out of memory). */
-const MAX_RANGE_CELLS = 5_000_000
+export const MAX_RANGE_CELLS = 5_000_000
 
 // ── formatting ───────────────────────────────────────────────────────────
 
@@ -99,7 +99,7 @@ function formatCell(c: Cell): string {
   }
 }
 
-function sheetsToMarkdown(sheets: Sheet[], path: string): string {
+export function sheetsToMarkdown(sheets: Sheet[], path: string): string {
   let result = ""
   for (const sheet of sheets) {
     if (sheet.cells.size === 0) continue
@@ -137,7 +137,7 @@ function sheetsToMarkdown(sheets: Sheet[], path: string): string {
   return result.trim() ? result : "[Could not extract data from spreadsheet]"
 }
 
-function put(sheet: Sheet, r: number, c: number, cell: Cell): void {
+export function put(sheet: Sheet, r: number, c: number, cell: Cell): void {
   if (cell.kind === "empty") return
   let row = sheet.cells.get(r)
   if (!row) sheet.cells.set(r, (row = new Map()))
@@ -147,7 +147,7 @@ function put(sheet: Sheet, r: number, c: number, cell: Cell): void {
 // ── XLSX ─────────────────────────────────────────────────────────────────
 
 /** calamine `builtin_format_by_id`. */
-function builtinFormat(id: number): "datetime" | "duration" | "other" {
+export function builtinFormat(id: number): "datetime" | "duration" | "other" {
   if ((id >= 14 && id <= 22) || id === 45 || id === 47) return "datetime"
   if (id === 46) return "duration"
   return "other"
