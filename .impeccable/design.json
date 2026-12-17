@@ -1,347 +1,552 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-17T00:00:00Z",
+  "generatedAt": "2026-12-17T21:30:00Z",
   "title": "Design System: wiki-end intro (wiki.tktf.at)",
-  "scope": "site-intro/ only; the wiki-end app under web/ keeps the upstream LLM Wiki look.",
   "extensions": {
     "colorMeta": {
-      "folder": {
+      "link": {
         "role": "primary",
-        "displayName": "Herbarium Folder Green",
+        "displayName": "Vermilion Thread",
+        "canonical": "oklch(68.5% 0.206 35)",
         "tonalRamp": [
-          "#0f1c14",
-          "#17291e",
-          "#24402f",
-          "#2f5240",
-          "#4a6e5a",
-          "#7a9a87",
-          "#b6c9bc",
-          "#e7efe9"
+          "oklch(15% 0.101 35)",
+          "oklch(26% 0.131 35)",
+          "oklch(38% 0.161 35)",
+          "oklch(49% 0.191 35)",
+          "oklch(61% 0.191 35)",
+          "oklch(72% 0.161 35)",
+          "oklch(84% 0.131 35)",
+          "oklch(95% 0.101 35)"
         ]
       },
-      "folder-2": {
+      "link-hover": {
         "role": "primary",
-        "displayName": "Folder Green, Lifted"
-      },
-      "folder-ink": {
-        "role": "primary",
-        "displayName": "Folder Ink"
-      },
-      "folder-soft": {
-        "role": "primary",
-        "displayName": "Folder Soft"
-      },
-      "stamp": {
-        "role": "secondary",
-        "displayName": "Accession Stamp Violet",
+        "displayName": "Warm Vermilion",
+        "canonical": "oklch(72.3% 0.174 34)",
         "tonalRamp": [
-          "#1f1440",
-          "#2f1f63",
-          "#45308a",
-          "#5a3ea6",
-          "#7a63bd",
-          "#a090d2",
-          "#cbc1e8",
-          "#eeeaf8"
+          "oklch(15% 0.085 34)",
+          "oklch(26% 0.111 34)",
+          "oklch(38% 0.136 34)",
+          "oklch(49% 0.161 34)",
+          "oklch(61% 0.161 34)",
+          "oklch(72% 0.136 34)",
+          "oklch(84% 0.111 34)",
+          "oklch(95% 0.085 34)"
         ]
       },
-      "stamp-wash": {
-        "role": "secondary",
-        "displayName": "Stamp Wash"
+      "link-ink": {
+        "role": "primary",
+        "displayName": "Ember Ink",
+        "canonical": "oklch(15.4% 0.032 41)",
+        "tonalRamp": [
+          "oklch(15% 0.016 41)",
+          "oklch(26% 0.020 41)",
+          "oklch(38% 0.025 41)",
+          "oklch(49% 0.030 41)",
+          "oklch(61% 0.030 41)",
+          "oklch(72% 0.025 41)",
+          "oklch(84% 0.020 41)",
+          "oklch(95% 0.016 41)"
+        ]
       },
-      "board": {
-        "role": "neutral",
-        "displayName": "Mounting Board"
+      "new-page-bed": {
+        "role": "primary",
+        "displayName": "Ember Bed",
+        "canonical": "oklch(23.2% 0.031 36)",
+        "tonalRamp": [
+          "oklch(15% 0.015 36)",
+          "oklch(26% 0.020 36)",
+          "oklch(38% 0.024 36)",
+          "oklch(49% 0.029 36)",
+          "oklch(61% 0.029 36)",
+          "oklch(72% 0.024 36)",
+          "oklch(84% 0.020 36)",
+          "oklch(95% 0.015 36)"
+        ]
       },
-      "sheet": {
+      "bg": {
         "role": "neutral",
-        "displayName": "Specimen Sheet"
+        "displayName": "Night Ink",
+        "canonical": "oklch(17.5% 0.004 165)",
+        "tonalRamp": [
+          "oklch(15% 0.004 165)",
+          "oklch(26% 0.004 165)",
+          "oklch(38% 0.004 165)",
+          "oklch(49% 0.004 165)",
+          "oklch(61% 0.004 165)",
+          "oklch(72% 0.004 165)",
+          "oklch(84% 0.004 165)",
+          "oklch(95% 0.004 165)"
+        ]
       },
-      "label": {
+      "bg-2": {
         "role": "neutral",
-        "displayName": "Label White"
+        "displayName": "Raised Ink",
+        "canonical": "oklch(21.3% 0.007 164)",
+        "tonalRamp": [
+          "oklch(15% 0.004 164)",
+          "oklch(26% 0.005 164)",
+          "oklch(38% 0.006 164)",
+          "oklch(49% 0.007 164)",
+          "oklch(61% 0.007 164)",
+          "oklch(72% 0.006 164)",
+          "oklch(84% 0.005 164)",
+          "oklch(95% 0.004 164)"
+        ]
+      },
+      "bg-3": {
+        "role": "neutral",
+        "displayName": "Chip Ink",
+        "canonical": "oklch(24.6% 0.008 170)",
+        "tonalRamp": [
+          "oklch(15% 0.004 170)",
+          "oklch(26% 0.005 170)",
+          "oklch(38% 0.006 170)",
+          "oklch(49% 0.008 170)",
+          "oklch(61% 0.008 170)",
+          "oklch(72% 0.006 170)",
+          "oklch(84% 0.005 170)",
+          "oklch(95% 0.004 170)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(30.6% 0.010 164)",
+        "tonalRamp": [
+          "oklch(15% 0.005 164)",
+          "oklch(26% 0.006 164)",
+          "oklch(38% 0.008 164)",
+          "oklch(49% 0.009 164)",
+          "oklch(61% 0.009 164)",
+          "oklch(72% 0.008 164)",
+          "oklch(84% 0.006 164)",
+          "oklch(95% 0.005 164)"
+        ]
+      },
+      "line-2": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "oklch(37.0% 0.013 164)",
+        "tonalRamp": [
+          "oklch(15% 0.006 164)",
+          "oklch(26% 0.008 164)",
+          "oklch(38% 0.010 164)",
+          "oklch(49% 0.012 164)",
+          "oklch(61% 0.012 164)",
+          "oklch(72% 0.010 164)",
+          "oklch(84% 0.008 164)",
+          "oklch(95% 0.006 164)"
+        ]
       },
       "ink": {
         "role": "neutral",
-        "displayName": "Herbarium Ink",
+        "displayName": "Lamp White",
+        "canonical": "oklch(93.9% 0.009 100)",
         "tonalRamp": [
-          "#111713",
-          "#1b231e",
-          "#2f3a33",
-          "#46524a",
-          "#6b766e",
-          "#97a19a",
-          "#c3ccc5",
-          "#eef1ec"
+          "oklch(15% 0.005 100)",
+          "oklch(26% 0.006 100)",
+          "oklch(38% 0.007 100)",
+          "oklch(49% 0.009 100)",
+          "oklch(61% 0.009 100)",
+          "oklch(72% 0.007 100)",
+          "oklch(84% 0.006 100)",
+          "oklch(95% 0.005 100)"
         ]
       },
-      "ink-soft": {
+      "muted": {
         "role": "neutral",
-        "displayName": "Faded Ink"
-      },
-      "pencil": {
-        "role": "neutral",
-        "displayName": "Pencil Grey",
+        "displayName": "Muted",
+        "canonical": "oklch(73.2% 0.012 129)",
         "tonalRamp": [
-          "#2a2925",
-          "#3f3d39",
-          "#56534d",
-          "#6d6a63",
-          "#8a8780",
-          "#a9a6a0",
-          "#cac8c3",
-          "#edece9"
+          "oklch(15% 0.006 129)",
+          "oklch(26% 0.008 129)",
+          "oklch(38% 0.010 129)",
+          "oklch(49% 0.011 129)",
+          "oklch(61% 0.011 129)",
+          "oklch(72% 0.010 129)",
+          "oklch(84% 0.008 129)",
+          "oklch(95% 0.006 129)"
         ]
       },
-      "rule": {
+      "dim": {
         "role": "neutral",
-        "displayName": "Ruled Line"
+        "displayName": "Dim",
+        "canonical": "oklch(60.4% 0.013 129)",
+        "tonalRamp": [
+          "oklch(15% 0.006 129)",
+          "oklch(26% 0.008 129)",
+          "oklch(38% 0.010 129)",
+          "oklch(49% 0.012 129)",
+          "oklch(61% 0.012 129)",
+          "oklch(72% 0.010 129)",
+          "oklch(84% 0.008 129)",
+          "oklch(95% 0.006 129)"
+        ]
       },
-      "sheet-edge": {
+      "paper": {
         "role": "neutral",
-        "displayName": "Sheet Edge"
+        "displayName": "Paper",
+        "canonical": "oklch(94.9% 0.011 90)",
+        "tonalRamp": [
+          "oklch(15% 0.005 90)",
+          "oklch(26% 0.007 90)",
+          "oklch(38% 0.009 90)",
+          "oklch(49% 0.010 90)",
+          "oklch(61% 0.010 90)",
+          "oklch(72% 0.009 90)",
+          "oklch(84% 0.007 90)",
+          "oklch(95% 0.005 90)"
+        ]
       },
-      "plate-edge": {
+      "paper-2": {
         "role": "neutral",
-        "displayName": "Plate Edge"
+        "displayName": "Paper Under",
+        "canonical": "oklch(90.7% 0.015 90)",
+        "tonalRamp": [
+          "oklch(15% 0.008 90)",
+          "oklch(26% 0.010 90)",
+          "oklch(38% 0.012 90)",
+          "oklch(49% 0.014 90)",
+          "oklch(61% 0.014 90)",
+          "oklch(72% 0.012 90)",
+          "oklch(84% 0.010 90)",
+          "oklch(95% 0.008 90)"
+        ]
       },
-      "label-edge": {
+      "paper-3": {
         "role": "neutral",
-        "displayName": "Label Edge"
+        "displayName": "Paper Deep",
+        "canonical": "oklch(82.4% 0.016 90)",
+        "tonalRamp": [
+          "oklch(15% 0.008 90)",
+          "oklch(26% 0.010 90)",
+          "oklch(38% 0.012 90)",
+          "oklch(49% 0.015 90)",
+          "oklch(61% 0.015 90)",
+          "oklch(72% 0.012 90)",
+          "oklch(84% 0.010 90)",
+          "oklch(95% 0.008 90)"
+        ]
       },
-      "tape": {
+      "paper-bar": {
         "role": "neutral",
-        "displayName": "Linen Tape"
+        "displayName": "Paper Bar",
+        "canonical": "oklch(83.3% 0.019 89)",
+        "tonalRamp": [
+          "oklch(15% 0.009 89)",
+          "oklch(26% 0.012 89)",
+          "oklch(38% 0.015 89)",
+          "oklch(49% 0.017 89)",
+          "oklch(61% 0.017 89)",
+          "oklch(72% 0.015 89)",
+          "oklch(84% 0.012 89)",
+          "oklch(95% 0.009 89)"
+        ]
       },
-      "code-bed": {
+      "paper-ink": {
         "role": "neutral",
-        "displayName": "Code Bed"
+        "displayName": "Paper Ink",
+        "canonical": "oklch(22.1% 0.006 107)",
+        "tonalRamp": [
+          "oklch(15% 0.003 107)",
+          "oklch(26% 0.004 107)",
+          "oklch(38% 0.004 107)",
+          "oklch(49% 0.005 107)",
+          "oklch(61% 0.005 107)",
+          "oklch(72% 0.004 107)",
+          "oklch(84% 0.004 107)",
+          "oklch(95% 0.003 107)"
+        ]
       },
-      "chip-ok": {
+      "paper-text": {
         "role": "neutral",
-        "displayName": "Works Chip (on folder)"
+        "displayName": "Paper Text",
+        "canonical": "oklch(29.3% 0.007 95)",
+        "tonalRamp": [
+          "oklch(15% 0.004 95)",
+          "oklch(26% 0.005 95)",
+          "oklch(38% 0.006 95)",
+          "oklch(49% 0.007 95)",
+          "oklch(61% 0.007 95)",
+          "oklch(72% 0.006 95)",
+          "oklch(84% 0.005 95)",
+          "oklch(95% 0.004 95)"
+        ]
       },
-      "chip-wait": {
+      "paper-muted": {
         "role": "neutral",
-        "displayName": "Not Tried Chip (on folder)"
+        "displayName": "Paper Muted",
+        "canonical": "oklch(52.3% 0.012 101)",
+        "tonalRamp": [
+          "oklch(15% 0.006 101)",
+          "oklch(26% 0.008 101)",
+          "oklch(38% 0.010 101)",
+          "oklch(49% 0.011 101)",
+          "oklch(61% 0.011 101)",
+          "oklch(72% 0.010 101)",
+          "oklch(84% 0.008 101)",
+          "oklch(95% 0.006 101)"
+        ]
       },
-      "chip-no": {
-        "role": "neutral",
-        "displayName": "Not On The Web Chip (on folder)"
+      "link-soft": {
+        "role": "primary",
+        "displayName": "Vermilion Wash",
+        "canonical": "rgba(255, 91, 52, 0.14)",
+        "tonalRamp": [
+          "oklch(15% 0.101 35)",
+          "oklch(26% 0.131 35)",
+          "oklch(38% 0.161 35)",
+          "oklch(49% 0.191 35)",
+          "oklch(61% 0.191 35)",
+          "oklch(72% 0.161 35)",
+          "oklch(84% 0.131 35)",
+          "oklch(95% 0.101 35)"
+        ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "The one h1, inside the determination label."
+        "purpose": "Hero h1 only; one italic vermilion word."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Section h2, max 22ch."
+        "purpose": "Section h2s and the credit title."
       },
       "numeral": {
-        "displayName": "Step Numeral",
-        "purpose": "Install step numbers in folder green."
+        "displayName": "Numeral",
+        "purpose": "Free-plan figures; lining tabular numbers."
+      },
+      "title-serif": {
+        "displayName": "Serif Title",
+        "purpose": "Install step headings."
+      },
+      "paper-text": {
+        "displayName": "Paper Text",
+        "purpose": "Text printed on paper sheets."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Step h3."
+        "purpose": "h3s in story steps and the status register; button labels."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Prose at max 62ch; lede at 34ch."
+        "purpose": "Reading text, 30 to 40rem measures."
       },
-      "typed": {
-        "displayName": "Typed Record",
-        "purpose": "Label fields, field links, top bar, footer, code."
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Paragraph under the hero h1."
       },
       "label": {
-        "displayName": "Stamp Label",
-        "purpose": "Uppercase typed text on stamps, chips, slip headings."
+        "displayName": "Label",
+        "purpose": "Machine text: versions, file names, footer, wordmark."
       },
-      "hand": {
-        "displayName": "Pencil Hand",
-        "purpose": "Margin notes, figcaptions, pencil list counters only."
+      "code": {
+        "displayName": "Code",
+        "purpose": "Install commands, wrapped."
       }
     },
     "shadows": [
       {
-        "name": "mounted-sheet",
-        "value": "0 1px 0 #fff inset, 0 18px 40px -24px rgba(27,35,30,0.35), 0 2px 6px -2px rgba(27,35,30,0.12)",
-        "purpose": "The first-viewport specimen sheet."
+        "name": "paper-on-desk",
+        "value": "0 30px 60px -30px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.25)",
+        "purpose": "Hero paper sheets."
       },
       {
-        "name": "mounted-plate",
-        "value": "0 18px 40px -26px rgba(27,35,30,0.35)",
-        "purpose": "Secondary mounted sheets."
-      },
-      {
-        "name": "screenshot-plate",
-        "value": "0 10px 24px -18px rgba(27,35,30,0.5)",
-        "purpose": "A screenshot taped to a sheet."
-      },
-      {
-        "name": "label-card",
-        "value": "0 1px 0 rgba(255,255,255,0.9) inset, 0 6px 14px -10px rgba(27,35,30,0.45)",
-        "purpose": "The determination label."
-      },
-      {
-        "name": "tape",
-        "value": "0 1px 2px rgba(0,0,0,0.08)",
-        "purpose": "Linen tape strips."
+        "name": "screen-on-desk",
+        "value": "0 40px 80px -40px rgba(0, 0, 0, 0.8)",
+        "purpose": "Screenshot frames."
       }
     ],
     "motion": [
       {
-        "name": "state",
-        "value": "160ms ease",
-        "purpose": "Background and colour changes on links and buttons."
+        "name": "ease",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Default ease-out for entrances, presses, underline growth, screenshot zoom."
+      },
+      {
+        "name": "ease-io",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "Declared in-out curve for longer moves."
       },
       {
         "name": "press",
-        "value": "120ms cubic-bezier(0.23, 1, 0.32, 1)",
-        "purpose": "Button scale to 0.97 on active."
+        "value": "scale(0.97) over 160ms",
+        "purpose": "Button :active feedback (copy button 0.96)."
       },
       {
-        "name": "stamp-land",
-        "value": "520ms cubic-bezier(0.23, 1, 0.32, 1) 450ms",
-        "purpose": "The one authored moment: the label stamp lands (scale 1.18 to 1, blur 2px to 0). Reduced-motion: none."
+        "name": "hero-rise",
+        "value": "900ms, translateY(14px) + blur(3px) to rest, 70-190ms stagger",
+        "purpose": "Hero copy entrance."
+      },
+      {
+        "name": "sheet-fan",
+        "value": "1100-1400ms, sheets fan out from a single stack",
+        "purpose": "Hero paper stack entrance."
+      },
+      {
+        "name": "link-draw",
+        "value": "620ms scaleX(0 to 1) from left, staggered 1000-1760ms",
+        "purpose": "Vermilion underlines drawn under the marked words."
+      },
+      {
+        "name": "story-scrub",
+        "value": "GSAP ScrollTrigger, pin .story__pin, end +=230%, scrub 0.6",
+        "purpose": "The pinned story: document to linked pages to Claude writing a page. Only with no-preference reduced motion, min-width 901px, min-height 620px."
+      },
+      {
+        "name": "state-fade",
+        "value": "360ms ease",
+        "purpose": "Story step colour changes."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition-duration 1ms; no keyframes; stage shows finished state",
+        "purpose": "Respect prefers-reduced-motion."
       }
     ],
     "breakpoints": [
       {
-        "name": "narrow",
-        "value": "960px"
+        "name": "wide",
+        "value": "1100px"
+      },
+      {
+        "name": "stack",
+        "value": "900px"
       },
       {
         "name": "phone",
         "value": "640px"
+      },
+      {
+        "name": "small",
+        "value": "480px"
+      },
+      {
+        "name": "tiny",
+        "value": "360px"
       }
-    ],
-    "rootTokensCss": ":root{--board:#eef1ec;--sheet:#fbfcfa;--label:#fff;--ink:#1b231e;--ink-soft:#46524a;--rule:#c3ccc5;--folder:#24402f;--folder-2:#2f5240;--folder-ink:#e7efe9;--folder-soft:#b6c9bc;--stamp:#5a3ea6;--stamp-wash:rgba(90,62,166,0.09);--pencil:#6d6a63;--type:'Courier Prime',ui-monospace,monospace;--sans:'Bricolage Grotesque',system-ui,sans-serif;--hand:'Reenie Beanie','Segoe Print',cursive}"
+    ]
   },
   "components": [
     {
-      "name": "Field Link (main)",
+      "name": "Primary Button",
       "kind": "button",
-      "refersTo": "field-link-main",
-      "description": "Primary action as a typed row of the determination label.",
-      "html": "<a class=\"ds-field-link ds-main\" href=\"#\"><span class=\"ds-k\">Install</span><span class=\"ds-v\">from your computer</span><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" aria-hidden=\"true\"><path d=\"M8 2.5v11M3.5 9 8 13.5 12.5 9\"/></svg></a>",
-      "css": ".ds-field-link{display:grid;grid-template-columns:6.5rem 1fr auto;gap:.75rem;align-items:center;font-family:'Courier Prime',ui-monospace,monospace;font-size:.98rem;text-decoration:none;padding:.7rem .6rem;border-bottom:1px solid #c3ccc5;color:#1b231e;transition:background-color 160ms ease,color 160ms ease;min-width:22rem}.ds-field-link .ds-k{color:#46524a}.ds-field-link .ds-v{font-weight:700;text-decoration:underline;text-underline-offset:.22em;text-decoration-thickness:1px}.ds-field-link.ds-main{background:#24402f;color:#e7efe9;border-bottom-color:#24402f}.ds-field-link.ds-main .ds-k{color:#b6c9bc}.ds-field-link.ds-main:hover{background:#2f5240;color:#fff}.ds-field-link:focus-visible{outline:2px solid #5a3ea6;outline-offset:3px}.ds-field-link:active{transform:translateY(1px)}"
+      "refersTo": "button-primary",
+      "description": "The one main action per view: install it in your account.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Install it in your account</a>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1.25rem;border-radius:6px;background:#ff5b34;color:#170703;font:500 .98rem/1.2 Geist,ui-sans-serif,system-ui,sans-serif;text-decoration:none;transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 200ms ease}.ds-btn-primary:hover{background:#ff7656}.ds-btn-primary:active{transform:scale(.97)}.ds-btn-primary:focus-visible{outline:2px solid #ff5b34;outline-offset:3px}"
     },
     {
-      "name": "Field Link (plain)",
+      "name": "Quiet Button",
       "kind": "button",
-      "refersTo": "field-link",
-      "description": "Secondary typed action row.",
-      "html": "<a class=\"ds-field-link2\" href=\"#\"><span class=\"ds-k\">Code</span><span class=\"ds-v\">github.com/michoder26-cloud</span><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" aria-hidden=\"true\"><path d=\"M5 11 11 5M6 5h5v5\"/></svg></a>",
-      "css": ".ds-field-link2{display:grid;grid-template-columns:6.5rem 1fr auto;gap:.75rem;align-items:center;font-family:'Courier Prime',ui-monospace,monospace;font-size:.98rem;text-decoration:none;padding:.7rem .6rem;border-top:1px solid #1b231e;border-bottom:1px solid #c3ccc5;color:#1b231e;transition:background-color 160ms ease,color 160ms ease;min-width:22rem}.ds-field-link2 .ds-k{color:#46524a}.ds-field-link2 .ds-v{font-weight:700;text-decoration:underline;text-underline-offset:.22em}.ds-field-link2:hover{background:rgba(36,64,47,.06);color:#24402f}.ds-field-link2:focus-visible{outline:2px solid #5a3ea6;outline-offset:3px}"
-    },
-    {
-      "name": "Plain Button",
-      "kind": "button",
-      "refersTo": "button-plain",
-      "description": "Outlined folder-green button, used for Deploy to Cloudflare inside a slip.",
-      "html": "<a class=\"ds-btn-plain\" href=\"#\">Deploy to Cloudflare</a>",
-      "css": ".ds-btn-plain{display:inline-flex;align-items:center;gap:.5rem;text-decoration:none;font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:650;font-size:1rem;line-height:1;padding:.85rem 1.1rem;border-radius:3px;border:1.5px solid #24402f;background:transparent;color:#24402f;transition:background-color 160ms ease,color 160ms ease,transform 120ms cubic-bezier(.23,1,.32,1)}.ds-btn-plain:hover{background:rgba(36,64,47,.07)}.ds-btn-plain:focus-visible{outline:2px solid #5a3ea6;outline-offset:3px}.ds-btn-plain:active{transform:scale(.97)}"
-    },
-    {
-      "name": "Accession Stamp",
-      "kind": "chip",
-      "refersTo": "stamp",
-      "description": "Violet inked stamp for version, licence and plan.",
-      "html": "<span class=\"ds-stamp\">No. 0.6.13 · GPL-3.0</span>",
-      "css": ".ds-stamp{display:inline-block;font-family:'Courier Prime',ui-monospace,monospace;font-weight:700;color:#5a3ea6;border:2px solid #5a3ea6;border-radius:3px;padding:.35rem .6rem .3rem;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;line-height:1.25;transform:rotate(-3deg);background:rgba(90,62,166,.09);white-space:nowrap}"
-    },
-    {
-      "name": "State Chips and Ghost Label",
-      "kind": "chip",
-      "refersTo": "chip",
-      "description": "Register states on folder green: Works, not tried (ghost with empty Det.), not on the web.",
-      "html": "<div class=\"ds-reg\"><span class=\"ds-chip ds-ok\">Works</span> <span class=\"ds-ghost\"><span class=\"ds-t\">Built, not tried</span><span class=\"ds-d\">Det. ______</span></span> <span class=\"ds-chip ds-no\">Not on the web</span></div>",
-      "css": ".ds-reg{background:#24402f;padding:1.25rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}.ds-chip{display:inline-block;font-family:'Courier Prime',ui-monospace,monospace;font-weight:700;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;padding:.2rem .45rem;border:1.5px solid currentColor;border-radius:2px;white-space:nowrap;transform:rotate(-1.5deg)}.ds-ok{color:#c7e8d2}.ds-no{color:#9fb3a6}.ds-ghost{display:inline-grid;gap:.15rem;font-family:'Courier Prime',ui-monospace,monospace;font-size:.78rem;color:#d9cdf7;border:1.5px dashed rgba(217,205,247,.8);padding:.3rem .55rem;transform:rotate(-1deg);min-width:11rem}.ds-ghost .ds-t{font-weight:700;letter-spacing:.06em;text-transform:uppercase}.ds-ghost .ds-d{color:rgba(217,205,247,.75)}"
-    },
-    {
-      "name": "Determination Label",
-      "kind": "card",
-      "refersTo": "determination-label",
-      "description": "White typed label with ruled fields; holds the hook line and actions.",
-      "html": "<div class=\"ds-det\"><h1>A wiki Claude can read and write.</h1><dl class=\"ds-fields\"><dt>Locality</dt><dd>Your own Cloudflare account</dd><dt>Collector</dt><dd>You, and Claude</dd><dt>Det.</dt><dd>LLM Wiki by nashsu, web build</dd></dl></div>",
-      "css": ".ds-det{background:#fff;border:1px solid #a7b4ab;box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 6px 14px -10px rgba(27,35,30,.45);padding:1.4rem 1.5rem 1.5rem;max-width:30rem;color:#1b231e}.ds-det h1{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:760;font-size:2.6rem;line-height:.98;letter-spacing:-.035em;margin:0 0 .9rem}.ds-fields{margin:0;display:grid;grid-template-columns:max-content 1fr;font-family:'Courier Prime',ui-monospace,monospace;font-size:.92rem}.ds-fields dt,.ds-fields dd{margin:0;padding:.32rem 0;border-bottom:1px solid #c3ccc5}.ds-fields dt{padding-right:1rem;color:#46524a}"
-    },
-    {
-      "name": "Install Slip",
-      "kind": "card",
-      "refersTo": "slip",
-      "description": "White slip with typed heading, state chip and a command block.",
-      "html": "<div class=\"ds-slip\"><h4>From your computer <span class=\"ds-schip\">proven</span></h4><pre><code>npx wrangler login\nnpm run deploy:web</code></pre></div>",
-      "css": ".ds-slip{background:#fff;border:1px solid #a7b4ab;padding:1rem 1.1rem;max-width:26rem}.ds-slip h4{font-family:'Courier Prime',ui-monospace,monospace;font-weight:700;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;margin:0 0 .6rem;color:#1b231e;display:flex;justify-content:space-between;gap:.6rem}.ds-schip{font-size:.75rem;color:#5a3ea6;border:1.5px dashed #5a3ea6;border-radius:2px;padding:.2rem .45rem}.ds-slip pre{margin:0;background:#f3f5f2;border:1px solid #c3ccc5;padding:.8rem .9rem;font-family:'Courier Prime',ui-monospace,monospace;font-size:.88rem;line-height:1.6;color:#1b231e;overflow-x:auto}"
-    },
-    {
-      "name": "Taped Specimen Plate",
-      "kind": "custom",
-      "description": "Screenshot mounted on a sheet with linen tape and a slight rotation.",
-      "html": "<div class=\"ds-mounted\"><span class=\"ds-tape ds-tl\"></span><span class=\"ds-tape ds-tr\"></span><div class=\"ds-shot\"></div></div>",
-      "css": ".ds-mounted{position:relative;background:#fbfcfa;border:1px solid #d8ded9;padding:1.5rem;box-shadow:0 18px 40px -26px rgba(27,35,30,.35);max-width:28rem}.ds-shot{height:9rem;background:#fff;border:1px solid #cfd6d0;transform:rotate(.5deg);box-shadow:0 10px 24px -18px rgba(27,35,30,.5)}.ds-tape{position:absolute;width:7.5rem;height:1.6rem;background:rgba(226,221,203,.82);box-shadow:0 1px 2px rgba(0,0,0,.08);z-index:1}.ds-tl{top:-.7rem;left:12%;transform:rotate(-4deg)}.ds-tr{top:-.6rem;right:14%;transform:rotate(3deg)}"
+      "refersTo": "button-quiet",
+      "description": "Secondary action beside the primary, e.g. read the code on GitHub.",
+      "html": "<a class=\"ds-btn-quiet\" href=\"#\">Read the code on GitHub</a>",
+      "css": ".ds-btn-quiet{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1.25rem;border-radius:6px;border:1px solid #3a423e;background:transparent;color:#ecebe4;font:500 .98rem/1.2 Geist,ui-sans-serif,system-ui,sans-serif;text-decoration:none;transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 200ms ease,border-color 200ms ease}.ds-btn-quiet:hover{border-color:#a6aaa2;background:#161a18;color:#fff}.ds-btn-quiet:active{transform:scale(.97)}.ds-btn-quiet:focus-visible{outline:2px solid #ff5b34;outline-offset:3px}"
     },
     {
       "name": "Top Bar",
       "kind": "nav",
-      "description": "Typed top bar with grotesque wordmark and violet current language.",
-      "html": "<header class=\"ds-bar\"><a class=\"ds-mark\" href=\"#\">wiki-end</a><nav><a href=\"#\">Install</a><a href=\"#\">GitHub</a><span><a href=\"#\" aria-current=\"page\">EN</a> / <a href=\"#\">DE</a></span></nav></header>",
-      "css": ".ds-bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem;font-family:'Courier Prime',ui-monospace,monospace;font-size:.9rem;background:#eef1ec;color:#1b231e}.ds-bar a{color:inherit;text-decoration:none}.ds-bar nav{display:flex;gap:1.25rem;align-items:center}.ds-bar nav a:hover{text-decoration:underline;color:#5a3ea6}.ds-bar a:focus-visible{outline:2px solid #5a3ea6;outline-offset:3px}.ds-mark{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:750;font-size:1.15rem;letter-spacing:-.02em}.ds-bar [aria-current]{color:#5a3ea6;font-weight:700;text-decoration:underline}"
+      "refersTo": "top-bar",
+      "description": "Sticky bar: mono wordmark with the three-node mark, page links with a growing vermilion underline, EN/DE switch.",
+      "html": "<header class=\"ds-bar\"><a class=\"ds-mark\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke-width=\"1.5\"><circle cx=\"5\" cy=\"17\" r=\"3\" stroke=\"#ecebe4\"/><circle cx=\"12\" cy=\"6\" r=\"3\" fill=\"#ff5b34\" stroke=\"#ff5b34\"/><circle cx=\"19\" cy=\"15\" r=\"3\" stroke=\"#ecebe4\"/><path d=\"M6.6 14.6 10.4 8.4M14.6 7.6l3 5\" stroke=\"#ff5b34\"/></svg>wiki-end</a><nav class=\"ds-nav\"><a href=\"#\">How it works</a><a href=\"#\">Install</a></nav><nav class=\"ds-lang\"><a href=\"#\" aria-current=\"page\">EN</a><a href=\"#\">DE</a></nav></header>",
+      "css": ".ds-bar{display:flex;align-items:center;gap:1.5rem;min-height:4rem;padding:0 1.5rem;background:rgba(15,17,16,.86);border-bottom:1px solid #2b312e;backdrop-filter:saturate(1.2) blur(10px)}.ds-mark{display:inline-flex;align-items:center;gap:.6rem;color:#ecebe4;text-decoration:none;font:500 1.05rem/1 'Geist Mono',ui-monospace,monospace}.ds-nav{display:flex;gap:2rem;margin-left:auto}.ds-nav a{position:relative;display:inline-flex;align-items:center;min-height:44px;color:#a6aaa2;text-decoration:none;font:400 .94rem Geist,ui-sans-serif,sans-serif}.ds-nav a::after{content:'';position:absolute;left:0;right:0;bottom:10px;height:1px;background:#ff5b34;transform:scaleX(0);transform-origin:left;transition:transform 240ms cubic-bezier(.23,1,.32,1)}.ds-nav a:hover{color:#ecebe4}.ds-nav a:hover::after{transform:scaleX(1)}.ds-nav a:focus-visible,.ds-lang a:focus-visible{outline:2px solid #ff5b34;outline-offset:3px}.ds-lang{display:flex;font:500 .8rem/1 'Geist Mono',ui-monospace,monospace}.ds-lang a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:2.4rem;color:#a6aaa2;text-decoration:none;border-radius:4px}.ds-lang a[aria-current]{color:#ecebe4;text-decoration:underline;text-decoration-color:#ff5b34;text-underline-offset:.45em}.ds-lang a:not([aria-current]):hover{color:#ecebe4;background:#161a18}"
+    },
+    {
+      "name": "Paper Sheet",
+      "kind": "card",
+      "refersTo": "paper-sheet",
+      "description": "A demo document on the desk; marked words carry the vermilion link line.",
+      "html": "<div class=\"ds-sheet\"><p class=\"ds-sheet-head\">hive-notes.pdf · page 3 of 12</p><p class=\"ds-sheet-title\">Spring inspection, week 14</p><p class=\"ds-sheet-text\">Opened the <span class=\"ds-ln\">south hive</span> at noon. The <span class=\"ds-ln\">queen</span> was laying well.</p></div>",
+      "css": ".ds-sheet{max-width:26rem;padding:2rem;border-radius:3px;background:#f1eee6;color:#1b1b18;box-shadow:0 30px 60px -30px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.25);display:grid;gap:1rem}.ds-sheet-head{margin:0;font:400 .74rem/1 'Geist Mono',ui-monospace,monospace;color:#6b6a62}.ds-sheet-title{margin:0;font:500 1.5rem/1.15 Newsreader,Georgia,serif;letter-spacing:-.01em}.ds-sheet-text{margin:0;font:400 1.05rem/1.6 Newsreader,Georgia,serif;color:#2d2c28}.ds-ln{position:relative;white-space:nowrap;color:#1b1b18}.ds-ln::after{content:'';position:absolute;left:-1px;right:-1px;bottom:.02em;height:2px;background:#ff5b34}"
+    },
+    {
+      "name": "Code Block with Copy",
+      "kind": "custom",
+      "refersTo": "code-block",
+      "description": "Install command bed with the copy button; the button turns vermilion when copied.",
+      "html": "<div class=\"ds-code\"><pre>npx wrangler secret put OWNER_PASSWORD</pre><button class=\"ds-copy\" type=\"button\">Copy</button></div>",
+      "css": ".ds-code{position:relative;background:#161a18;border:1px solid #2b312e;border-radius:6px}.ds-code pre{margin:0;padding:1rem 5.5rem 1rem 1rem;white-space:pre-wrap;overflow-wrap:anywhere;font:400 .88rem/1.75 'Geist Mono',ui-monospace,monospace;color:#ecebe4}.ds-copy{position:absolute;top:.5rem;right:.5rem;min-height:36px;min-width:4.5rem;padding:0 .75rem;font:500 .8rem/1 Geist,ui-sans-serif,sans-serif;color:#ecebe4;background:#1d2220;border:1px solid #3a423e;border-radius:4px;cursor:pointer;transition:transform 160ms cubic-bezier(.23,1,.32,1),border-color 160ms ease}.ds-copy:hover{border-color:#a6aaa2}.ds-copy:active{transform:scale(.96)}.ds-copy:focus-visible{outline:2px solid #ff5b34;outline-offset:3px}.ds-copy.is-done{color:#170703;background:#ff5b34;border-color:#ff5b34}"
+    },
+    {
+      "name": "Status Register",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "Ruled register of what works and what is untested, status drawn as dot shapes.",
+      "html": "<div class=\"ds-reg\"><div class=\"ds-col ds-works\"><h3><span class=\"ds-dot\"></span>Works</h3><ul><li>Pages, files, search, the link graph.</li></ul></div><div class=\"ds-col ds-built\"><h3><span class=\"ds-dot\"></span>Built, not tried with a real key</h3><ul><li>AI filing and chat.</li></ul></div><div class=\"ds-col ds-untried\"><h3><span class=\"ds-dot\"></span>Not tried</h3><ul><li>The Deploy button.</li></ul></div><div class=\"ds-col ds-off\"><h3><span class=\"ds-dot\"></span>Not on the web</h3><ul><li>Watched folders.</li></ul></div></div>",
+      "css": ".ds-reg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #3a423e;color:#a6aaa2;font:400 .96rem/1.6 Geist,ui-sans-serif,sans-serif}.ds-col{padding:1.5rem 1.5rem 0 0}.ds-col+.ds-col{padding-left:1.5rem;border-left:1px solid #2b312e}.ds-col h3{display:flex;align-items:center;gap:.6rem;margin:0;font:500 1rem/1.3 Geist,ui-sans-serif,sans-serif;color:#ecebe4}.ds-col ul{list-style:none;margin:1rem 0 0;padding:0}.ds-col li{padding:.75rem 0;border-top:1px solid #2b312e}.ds-works li{color:#ecebe4}.ds-dot{flex:none;width:12px;height:12px;border-radius:50%;border:1.5px solid #ecebe4}.ds-works .ds-dot{background:#ecebe4}.ds-built .ds-dot{background:linear-gradient(90deg,#ecebe4 50%,transparent 50%)}.ds-off .ds-dot{border:0;border-radius:0;height:1.5px;background:#a6aaa2}"
+    },
+    {
+      "name": "Install Step",
+      "kind": "custom",
+      "refersTo": "",
+      "description": "A numbered install step: vermilion serif numeral, serif title, muted text, optional not-tried tag.",
+      "html": "<div class=\"ds-istep\"><span class=\"ds-n\">4</span><div><h3>Connect Claude</h3><p>Your MCP address is your wiki's address followed by <code>/mcp</code>.</p><p class=\"ds-via\">From claude.ai <span class=\"ds-tag\">not tried yet</span></p></div></div>",
+      "css": ".ds-istep{display:grid;grid-template-columns:3rem minmax(0,1fr);gap:1rem;padding:2rem 0;border-top:1px solid #2b312e;color:#a6aaa2;font:400 1.0625rem/1.6 Geist,ui-sans-serif,sans-serif}.ds-n{font:400 2rem/1 Newsreader,Georgia,serif;color:#ff5b34}.ds-istep h3{margin:0 0 .75rem;font:400 1.6rem/1.15 Newsreader,Georgia,serif;letter-spacing:-.01em;color:#ecebe4}.ds-istep p{margin:0 0 .75rem}.ds-istep code{font:.92em/1.5 'Geist Mono',ui-monospace,monospace;color:#ecebe4}.ds-via{display:flex;align-items:center;gap:.75rem;font:500 .84rem/1.4 'Geist Mono',ui-monospace,monospace;color:#ecebe4}.ds-tag{font:400 .74rem/1 'Geist Mono',ui-monospace,monospace;padding:.3rem .5rem;border:1px dashed #a6aaa2;border-radius:3px;color:#a6aaa2}"
+    },
+    {
+      "name": "Screen Frame",
+      "kind": "card",
+      "refersTo": "screen-frame",
+      "description": "Framed screenshot of the real app with a mono address bar.",
+      "html": "<figure class=\"ds-frame\"><div class=\"ds-frame-bar\"><i></i><i></i><i></i><span>wiki-end.&lt;you&gt;.workers.dev/graph</span></div><div class=\"ds-frame-img\"></div></figure>",
+      "css": ".ds-frame{margin:0;max-width:30rem;background:#161a18;border:1px solid #2b312e;border-radius:10px;overflow:hidden;box-shadow:0 40px 80px -40px rgba(0,0,0,.8)}.ds-frame-bar{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-bottom:1px solid #2b312e}.ds-frame-bar i{width:9px;height:9px;border-radius:50%;background:#3a423e}.ds-frame-bar span{margin-left:10px;font:400 .72rem/1 'Geist Mono',ui-monospace,monospace;color:#a6aaa2}.ds-frame-img{height:12rem;background:#1d2220;transition:transform 700ms cubic-bezier(.23,1,.32,1)}.ds-frame:hover .ds-frame-img{transform:scale(1.025)}"
     }
   ],
   "narrative": {
-    "northStar": "The Herbarium Sheet",
-    "overview": "Every source a visitor adds is pressed, mounted, labelled and cross-referenced, and the page itself is built from the furniture of a herbarium: a cool mounting board, a near-white specimen sheet with a fading hairline grid, real screenshots held down by linen tape, a typed determination label with ruled fields, violet accession stamps, and pencil notes in the margins. Herbarium-folder green owns whole bands of the page the way a genus folder owns a shelf.\n\nThe density is that of a working collection, not a showroom. Type does the structural work: a tight, heavy grotesque for statements, a typewriter face for anything that is a record (fields, commands, labels, figures), and a pencil hand only for annotation. Nothing glows, nothing floats on gradient; depth is paper over board, measured in soft drop shadows and fractions of a degree of rotation.\n\nHonesty is drawn, not hidden. What works is stamped; what is built but untried is a dashed ghost label with an empty \"Det.\" field. The design rejects the dev-tool landing (dark hero, gradient headline, three feature cards).",
+    "northStar": "Papers on a Night Desk",
+    "overview": "A dark, quiet desk at night. Cream paper sheets lie on it: the visitor's own documents. When a word on a sheet becomes a wiki page, a thin vermilion line runs under it, and the same vermilion thread connects the pages to each other and to Claude. The whole site is three materials and nothing else: the night-ink ground, the paper, and the vermilion link.\n\nThe type carries the editorial voice. Headlines are set in Newsreader, a book serif, at a regular weight with tight tracking, and the one word that matters (Claude, or \"linked\") turns italic and vermilion. Running text and interface are Geist; anything a machine would print (file names, versions, addresses, commands, step counters) is Geist Mono. Density is low: wide gutters, sections of 5 to 9rem, long hairline-ruled registers instead of cards.\n\nThe centre of the page is a pinned scroll story. One demo PDF page breaks apart, its five marked words fly out as page chips, hairline edges link them, then Claude arrives from the right on a dashed vermilion MCP line, reads one page and writes a new one. The SVG is built in its finished state; motion only travels towards it, so no-script, reduced-motion and small screens see the end result.",
     "keyCharacteristics": [
-      "Cool board, white sheets, deep sage folder bands, violet stamp ink as the only accent.",
-      "Three type voices with fixed jobs: grotesque (statement), typewriter (record), pencil hand (annotation).",
-      "Square paper edges; only stamps, chips and buttons get a 2-3px corner.",
-      "Physical micro-gestures: tape strips, -0.6deg to 0.5deg plate rotation, -1deg to -3deg stamp tilt.",
-      "Untested states shown as dashed ghost labels, never omitted."
+      "Night-ink ground (#0f1110) with two tonal steps for raised beds; no light mode.",
+      "Cream paper sheets as the only light surface, always shown as physical documents (fanned, slightly rotated, soft drop shadow).",
+      "One accent, vermilion, meaning \"link, Claude, act\". Everything else is ink, muted grey or hairline.",
+      "Newsreader serif for display and numerals, Geist for reading, Geist Mono for machine text.",
+      "Hairline rules (1px) build every structure: registers, lists, install steps, the top bar edge.",
+      "A pinned GSAP ScrollTrigger story as the one big motion moment; the rest moves little."
     ],
     "rules": [
       {
-        "name": "The One Ink Rule",
-        "body": "Violet is stamp ink. It marks state, version, licence, focus and the current language; it never fills a band, a button or a heading.",
+        "name": "The One Thread Rule",
+        "body": "Vermilion means a connection or an action: a link, Claude, the main button, focus, a live state. It never decorates a surface, a heading background or a divider. If removing it would not lose a link or an action, it should not be vermilion.",
         "section": "colors"
       },
       {
-        "name": "The Folder Owns The Band Rule",
-        "body": "When green appears at scale it spans the full page width as a folder band; it is not used for floating cards.",
+        "name": "The Two Materials Rule",
+        "body": "Light only appears as paper. There are no white cards or light bands; if something needs to be light, it is a paper sheet and looks like a document.",
         "section": "colors"
       },
       {
-        "name": "The Three Voices Rule",
-        "body": "Grotesque states, typewriter records, pencil annotates. A typed fact is never set in the grotesque, and the pencil hand never carries a heading, an action or essential information.",
+        "name": "The Machine Speaks Mono Rule",
+        "body": "File names, versions, addresses, commands, counters and the wordmark are Geist Mono; human sentences are never mono.",
         "section": "typography"
       },
       {
-        "name": "The Uppercase Is Typed Rule",
-        "body": "Uppercase appears only in the typewriter face on stamps, chips and slip headings. Grotesque headings stay sentence case.",
+        "name": "The One Italic Word Rule",
+        "body": "A display line gets at most one italic word, and it is vermilion because it is the thing that connects (Claude, linked).",
         "section": "typography"
       },
       {
-        "name": "The Paper Never Floats Rule",
-        "body": "Shadows describe paper resting on board. They are static, and state changes use colour, never elevation.",
+        "name": "The Objects Only Rule",
+        "body": "Only paper and screenshots cast shadows. Text, buttons, registers and code blocks stay flat on the ground.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do mount every screenshot as a specimen: plate-edge border, screenshot-plate shadow, a rotation between -0.6deg and 0.5deg, and two or three linen tape strips.",
-      "Do set facts, commands, fields and figures in Courier Prime; keep statements in Bricolage Grotesque.",
-      "Do show untested features as dashed ghost labels with an empty \"Det.\" field, next to stamped Works chips.",
-      "Do keep violet to stamp-sized marks, focus (2px outline, 3px offset) and selection.",
-      "Do gate any entrance motion behind prefers-reduced-motion: no-preference; keep state transitions at 160ms ease."
+      "**Do** keep vermilion (#ff5b34) for links, Claude, the main action, focus and live states only (The One Thread Rule).",
+      "**Do** show light content as paper documents with the paper shadow, never as white cards.",
+      "**Do** build structure from 1px hairlines (#2b312e, #3a423e) and tonal steps of the night ground.",
+      "**Do** set file names, versions, addresses and commands in Geist Mono, and headlines in Newsreader at weight 400 with negative tracking.",
+      "**Do** build animated graphics in their finished state and let motion travel towards it, with a reduced-motion and small-screen path that shows the end result.",
+      "**Do** mark unproven features in plain words and a dashed \"not tried yet\" tag or a ring dot, never hide them."
     ],
     "donts": [
-      "Don't use a dark hero, gradient headline, or a row of three feature cards.",
-      "Don't round paper: sheets, labels, slips and plates stay square.",
-      "Don't use hard offset shadows or glows; depth is soft paper-on-board only.",
-      "Don't fill buttons, headings or bands with violet.",
-      "Don't set headings, actions or essential information in the pencil hand."
+      "**Don't** add a second accent colour or gradients; the site is ground, paper and one vermilion.",
+      "**Don't** put shadows on text, buttons, registers or code blocks (The Objects Only Rule).",
+      "**Don't** use icon fonts or glyph icons for status; use the drawn dot shapes.",
+      "**Don't** put small mono labels above section headings; mono running headers belong only inside depicted documents.",
+      "**Don't** bring back the herbarium look (mounting board, sage folder bands, violet stamps, tape strips); the owner rejected it on 2026-12-17."
     ]
   }
 }

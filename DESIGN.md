@@ -1,273 +1,295 @@
 ---
 name: wiki-end intro (wiki.tktf.at)
-description: A herbarium specimen sheet for a wiki Claude can read and write, in your own Cloudflare account.
+description: Documents on a night-ink desk become a web of linked pages, and a single vermilion thread marks every link and Claude.
 colors:
-  board: "#eef1ec"
-  sheet: "#fbfcfa"
-  label: "#ffffff"
-  ink: "#1b231e"
-  ink-soft: "#46524a"
-  rule: "#c3ccc5"
-  sheet-edge: "#d8ded9"
-  plate-edge: "#cfd6d0"
-  label-edge: "#a7b4ab"
-  folder: "#24402f"
-  folder-2: "#2f5240"
-  folder-ink: "#e7efe9"
-  folder-soft: "#b6c9bc"
-  stamp: "#5a3ea6"
-  stamp-wash: "rgba(90, 62, 166, 0.09)"
-  pencil: "#6d6a63"
-  tape: "rgba(226, 221, 203, 0.82)"
-  code-bed: "#f3f5f2"
-  chip-ok: "#c7e8d2"
-  chip-wait: "#d9cdf7"
-  chip-no: "#9fb3a6"
+  link: "#ff5b34"
+  link-hover: "#ff7656"
+  link-soft: "rgba(255, 91, 52, 0.14)"
+  link-ink: "#170703"
+  new-page-bed: "#2a1813"
+  bg: "#0f1110"
+  bg-2: "#161a18"
+  bg-3: "#1d2220"
+  line: "#2b312e"
+  line-2: "#3a423e"
+  ink: "#ecebe4"
+  muted: "#a6aaa2"
+  dim: "#7f837b"
+  paper: "#f1eee6"
+  paper-2: "#e4e0d5"
+  paper-3: "#c9c5ba"
+  paper-bar: "#cdc8bb"
+  paper-ink: "#1b1b18"
+  paper-text: "#2d2c28"
+  paper-muted: "#6b6a62"
 typography:
   display:
-    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
-    fontSize: "clamp(2.1rem, 1.3rem + 2.6vw, 3.6rem)"
-    fontWeight: 760
-    lineHeight: 0.98
-    letterSpacing: "-0.035em"
-    fontVariation: "'opsz' 96"
-  headline:
-    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
-    fontSize: "clamp(1.8rem, 1.2rem + 2vw, 3rem)"
-    fontWeight: 740
+    fontFamily: "Newsreader, Iowan Old Style, Georgia, serif"
+    fontSize: "clamp(2.6rem, 5.4vw, 5rem)"
+    fontWeight: 400
     lineHeight: 1.02
-    letterSpacing: "-0.03em"
-    fontVariation: "'opsz' 72"
-  numeral:
-    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
-    fontSize: "clamp(4rem, 2.5rem + 5vw, 7.5rem)"
-    fontWeight: 800
-    lineHeight: 0.8
-    letterSpacing: "-0.06em"
-    fontVariation: "'opsz' 96"
-  title:
-    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
-    fontSize: "clamp(1.3rem, 1rem + 0.9vw, 1.75rem)"
-    fontWeight: 700
+    letterSpacing: "-0.025em"
+  headline:
+    fontFamily: "Newsreader, Iowan Old Style, Georgia, serif"
+    fontSize: "clamp(2rem, 3.7vw, 3.3rem)"
+    fontWeight: 400
+    lineHeight: 1.06
     letterSpacing: "-0.02em"
-  body:
-    fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
-    fontSize: "1.0625rem"
+  numeral:
+    fontFamily: "Newsreader, Iowan Old Style, Georgia, serif"
+    fontSize: "clamp(1.8rem, 3vw, 2.5rem)"
     fontWeight: 400
-    lineHeight: 1.55
-    fontVariation: "'opsz' 14"
-  typed:
-    fontFamily: "Courier Prime, ui-monospace, monospace"
-    fontSize: "0.92rem"
-    fontWeight: 400
-  label:
-    fontFamily: "Courier Prime, ui-monospace, monospace"
-    fontSize: "0.8rem"
-    fontWeight: 700
-    letterSpacing: "0.06em"
-  hand:
-    fontFamily: "Reenie Beanie, Segoe Print, cursive"
+    lineHeight: 1
+    letterSpacing: "-0.01em"
+    fontFeature: "\"lnum\", \"tnum\""
+  title-serif:
+    fontFamily: "Newsreader, Iowan Old Style, Georgia, serif"
     fontSize: "1.6rem"
     fontWeight: 400
+    lineHeight: 1.15
+    letterSpacing: "-0.01em"
+  paper-text:
+    fontFamily: "Newsreader, Iowan Old Style, Georgia, serif"
+    fontSize: "clamp(0.98rem, 1.25vw, 1.12rem)"
+    fontWeight: 400
+    lineHeight: 1.6
+  title:
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.08rem"
+    fontWeight: 500
     lineHeight: 1.3
+    letterSpacing: "-0.005em"
+  body:
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 400
+    lineHeight: 1.6
+    fontFeature: "\"ss01\""
+  lead:
+    fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(1.06rem, 1.3vw, 1.2rem)"
+    fontWeight: 400
+    lineHeight: 1.6
+  label:
+    fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontSize: "0.84rem"
+    fontWeight: 400
+    lineHeight: 1.6
+  code:
+    fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontSize: "0.88rem"
+    fontWeight: 400
+    lineHeight: 1.75
 rounded:
-  none: "0px"
-  chip: "2px"
-  stamp: "3px"
+  sheet: "3px"
+  tag: "3px"
+  small: "4px"
+  base: "6px"
+  frame: "10px"
+  pill: "14px"
 spacing:
-  step: "clamp(1rem, 0.6rem + 1.6vw, 2rem)"
-  grid: "2rem"
-  section-top: "clamp(3.5rem, 7vw, 7rem)"
-  section-bottom: "clamp(2.5rem, 5vw, 5rem)"
-  container: "88rem"
+  s1: "0.25rem"
+  s2: "0.5rem"
+  s3: "0.75rem"
+  s4: "1rem"
+  s5: "1.5rem"
+  s6: "2rem"
+  s7: "3rem"
+  s8: "4rem"
+  s9: "6rem"
+  gutter: "clamp(1.25rem, 4vw, 3rem)"
+  section: "clamp(5rem, 11vw, 9rem)"
 components:
-  field-link-main:
-    backgroundColor: "{colors.folder}"
-    textColor: "{colors.folder-ink}"
-    typography: "{typography.typed}"
-    rounded: "{rounded.none}"
-    padding: "0.7rem 0.6rem"
-  field-link-main-hover:
-    backgroundColor: "{colors.folder-2}"
-    textColor: "{colors.label}"
-  field-link:
+  button-primary:
+    backgroundColor: "{colors.link}"
+    textColor: "{colors.link-ink}"
+    typography: "{typography.title}"
+    rounded: "{rounded.base}"
+    padding: "0.75rem 1.25rem"
+    height: "48px"
+  button-primary-hover:
+    backgroundColor: "{colors.link-hover}"
+    textColor: "{colors.link-ink}"
+  button-quiet:
     backgroundColor: "transparent"
     textColor: "{colors.ink}"
-    typography: "{typography.typed}"
-    rounded: "{rounded.none}"
-    padding: "0.7rem 0.6rem"
-  button-plain:
-    backgroundColor: "transparent"
-    textColor: "{colors.folder}"
-    rounded: "{rounded.stamp}"
-    padding: "0.85rem 1.1rem"
-  stamp:
-    backgroundColor: "{colors.stamp-wash}"
-    textColor: "{colors.stamp}"
-    typography: "{typography.label}"
-    rounded: "{rounded.stamp}"
-    padding: "0.35rem 0.6rem 0.3rem"
-  determination-label:
-    backgroundColor: "{colors.label}"
+    rounded: "{rounded.base}"
+    padding: "0.75rem 1.25rem"
+    height: "48px"
+  button-quiet-hover:
+    backgroundColor: "{colors.bg-2}"
+    textColor: "#ffffff"
+  button-copy:
+    backgroundColor: "{colors.bg-3}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
-    padding: "1.4rem 1.5rem 1.5rem"
-  slip:
-    backgroundColor: "{colors.label}"
+    rounded: "{rounded.small}"
+    padding: "0 0.75rem"
+    height: "36px"
+  button-copy-done:
+    backgroundColor: "{colors.link}"
+    textColor: "{colors.link-ink}"
+  paper-sheet:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.paper-ink}"
+    rounded: "{rounded.sheet}"
+    padding: "clamp(1.4rem, 3.2vw, 2.6rem)"
+  code-block:
+    backgroundColor: "{colors.bg-2}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
-    padding: "1rem 1.1rem"
-  chip:
+    typography: "{typography.code}"
+    rounded: "{rounded.base}"
+    padding: "1rem 5.5rem 1rem 1rem"
+  screen-frame:
+    backgroundColor: "{colors.bg-2}"
+    rounded: "{rounded.frame}"
+  tag-untried:
     backgroundColor: "transparent"
-    rounded: "{rounded.chip}"
-    padding: "0.2rem 0.45rem"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.tag}"
+    padding: "0.3rem 0.5rem"
+  top-bar:
+    backgroundColor: "rgba(15, 17, 16, 0.86)"
+    textColor: "{colors.muted}"
+    height: "4rem"
 ---
 
 # Design System: wiki-end intro (wiki.tktf.at)
 
-Scope: this file covers only the static intro site in `site-intro/` (English `index.html`, German `de/index.html`, `404.html`). The wiki-end web app under `web/` keeps the upstream LLM Wiki look and is not governed here.
+Scope: the static intro site in `site-intro/` (English `index.html`, German `de/index.html`, `404.html`). The `web/` app has its own look and is not covered here. This system replaces the "herbarium" direction, which the owner rejected on 2026-12-17.
 
 ## Overview
 
-**Creative North Star: "The Herbarium Sheet"**
+**Creative North Star: "Papers on a Night Desk"**
 
-Every source a visitor adds is pressed, mounted, labelled and cross-referenced, and the page itself is built from the furniture of a herbarium: a cool mounting board, a near-white specimen sheet with a fading hairline grid, real screenshots held down by linen tape, a typed determination label with ruled fields, violet accession stamps, and pencil notes in the margins. Herbarium-folder green owns whole bands of the page the way a genus folder owns a shelf.
+A dark, quiet desk at night. Cream paper sheets lie on it: the visitor's own documents. When a word on a sheet becomes a wiki page, a thin vermilion line runs under it, and the same vermilion thread connects the pages to each other and to Claude. The whole site is three materials and nothing else: the night-ink ground, the paper, and the vermilion link.
 
-The density is that of a working collection, not a showroom. Type does the structural work: a tight, heavy grotesque for statements, a typewriter face for anything that is a record (fields, commands, labels, figures), and a pencil hand only for annotation. Nothing glows, nothing floats on gradient; depth is paper over board, measured in soft drop shadows and fractions of a degree of rotation.
+The type carries the editorial voice. Headlines are set in Newsreader, a book serif, at a regular weight with tight tracking, and the one word that matters (Claude, or "linked") turns italic and vermilion. Running text and interface are Geist; anything a machine would print (file names, versions, addresses, commands, step counters) is Geist Mono. Density is low: wide gutters, sections of 5 to 9rem, long hairline-ruled registers instead of cards.
 
-Honesty is drawn, not hidden. What works is stamped; what is built but untried is a dashed ghost label with an empty "Det." field. The design rejects the dev-tool landing (dark hero, gradient headline, three feature cards).
+The centre of the page is a pinned scroll story. One demo PDF page breaks apart, its five marked words fly out as page chips, hairline edges link them, then Claude arrives from the right on a dashed vermilion MCP line, reads one page and writes a new one. The SVG is built in its finished state; motion only travels towards it, so no-script, reduced-motion and small screens see the end result.
 
 **Key Characteristics:**
-- Cool board, white sheets, deep sage folder bands, violet stamp ink as the only accent.
-- Three type voices with fixed jobs: grotesque (statement), typewriter (record), pencil hand (annotation).
-- Square paper edges; only stamps, chips and buttons get a 2-3px corner.
-- Physical micro-gestures: tape strips, -0.6deg to 0.5deg plate rotation, -1deg to -3deg stamp tilt.
-- Untested states shown as dashed ghost labels, never omitted.
+- Night-ink ground (#0f1110) with two tonal steps for raised beds; no light mode.
+- Cream paper sheets as the only light surface, always shown as physical documents (fanned, slightly rotated, soft drop shadow).
+- One accent, vermilion, meaning "link, Claude, act". Everything else is ink, muted grey or hairline.
+- Newsreader serif for display and numerals, Geist for reading, Geist Mono for machine text.
+- Hairline rules (1px) build every structure: registers, lists, install steps, the top bar edge.
+- A pinned GSAP ScrollTrigger story as the one big motion moment; the rest moves little.
 
 ## Colors
 
-A cool, low-chroma green-grey paper world with one saturated ink.
+A near-black green-grey night, warm cream paper, and one hot vermilion.
 
 ### Primary
-- **Herbarium Folder Green** (folder): owns full-width bands (the register section), the primary label field, step numerals, figures in the limits list, the theme-color and favicon ground. Hover deepens to **Folder Green, Lifted** (folder-2).
-
-### Secondary
-- **Accession Stamp Violet** (stamp): stamps, the current language link, link hover, text selection and the focus ring. Always ink on paper, with **Stamp Wash** (stamp-wash) as the faint fill under a stamp.
+- **Vermilion Thread** (link): the link colour and the only accent. Text-link underlines, the italic hero word ("Claude"), the primary button, focus rings, text selection, the active story step, the "Copied" state, install step numerals, the marked words on the paper sheets, the mark's middle node, and every MCP line and pulse in the story stage.
+- **Warm Vermilion** (link-hover): the primary button's hover only.
+- **Ember Ink** (link-ink): the near-black text that sits on a vermilion fill (6.4:1).
+- **Vermilion Wash** (link-soft) and **Ember Bed** (new-page-bed): low tints for the page Claude writes in the stage. Use only where the vermilion line already arrives.
 
 ### Neutral
-- **Mounting Board** (board): the page ground behind every sheet.
-- **Specimen Sheet** (sheet): the mounted sheet and the mounted plate in "how it grows".
-- **Label White** (label): determination label, install slips, skip link.
-- **Herbarium Ink** (ink): body text and the heavy rule under label headings and above action/limit lists.
-- **Faded Ink** (ink-soft): lede, prose, field keys, footer.
-- **Pencil Grey** (pencil): hand-written notes, figcaptions, step counters in the pencil list, comments in code.
-- **Ruled Line** (rule): field and list separators, step dividers, code borders.
-- **Sheet Edge / Plate Edge / Label Edge** (sheet-edge, plate-edge, label-edge): 1px borders, lightest on the sheet, mid on screenshot plates, darkest on the label and slips.
-- **Linen Tape** (tape): tape strips, overlaid with `img/linen.svg` and cut by `img/tape-mask.svg`.
-- **Code Bed** (code-bed): background of command blocks.
-- **Folder Ink / Folder Soft** (folder-ink, folder-soft): text and secondary text on folder green.
-- **Register chips on folder** (chip-ok, chip-wait, chip-no): pale green for Works, pale violet dashed for not tried, muted sage for not on the web.
+- **Night Ink** (bg): page ground, top bar (at 86% with blur), Claude's node in the stage.
+- **Raised Ink** (bg-2): code blocks, screenshot frames, quiet-button and language-switch hover.
+- **Chip Ink** (bg-3): page chips and source node in the stage, the copy button.
+- **Hairline** (line) and **Strong Hairline** (line-2): every divider, border and graph edge; line-2 for register tops, button outlines and resting graph edges.
+- **Lamp White** (ink): headlines and primary text (15.9:1 on bg).
+- **Muted** (muted): body copy under headlines, nav links, meta lines (8.0:1).
+- **Dim** (dim): story steps not in play (4.9:1; still readable, dimmed by colour, not opacity).
+- **Paper** (paper), **Paper Under** (paper-2), **Paper Deep** (paper-3): the three sheets of the hero stack, front to back.
+- **Paper Bar** (paper-bar): the grey text bars of the demo page in the stage.
+- **Paper Ink** (paper-ink), **Paper Text** (paper-text), **Paper Muted** (paper-muted): title, body and running-header text on paper (14.9, 12.1 and 4.7:1).
 
 ### Named Rules
-**The One Ink Rule.** Violet is stamp ink. It marks state, version, licence, focus and the current language; it never fills a band, a button or a heading.
+**The One Thread Rule.** Vermilion means a connection or an action: a link, Claude, the main button, focus, a live state. It never decorates a surface, a heading background or a divider. If removing it would not lose a link or an action, it should not be vermilion.
 
-**The Folder Owns The Band Rule.** When green appears at scale it spans the full page width as a folder band; it is not used for floating cards.
+**The Two Materials Rule.** Light only appears as paper. There are no white cards or light bands; if something needs to be light, it is a paper sheet and looks like a document.
 
 ## Typography
 
-**Display Font:** Bricolage Grotesque (variable 200-800, optical size axis), fallback system-ui
-**Record Font:** Courier Prime 400/700, fallback ui-monospace
-**Annotation Font:** Reenie Beanie, fallback Segoe Print, cursive
+**Display Font:** Newsreader (with Iowan Old Style, Georgia)
+**Body Font:** Geist (with ui-sans-serif, system-ui)
+**Label/Mono Font:** Geist Mono (with ui-monospace, SFMono-Regular, Menlo, Consolas)
 
-**Character:** A dense, slightly quirky grotesque speaks plainly; the typewriter files everything that is a fact; the pencil only ever comments in the margin.
+**Character:** a book serif speaking in a calm editorial voice over a precise grotesk, with mono for everything a computer would say. All four files are self-hosted (`site-intro/fonts/`), variable weight, `font-display: swap`; Newsreader regular and Geist are preloaded.
 
 ### Hierarchy
-- **Display** (760, clamp 2.1-3.6rem, 0.98, -0.035em, opsz 96): the one h1, inside the determination label. Balanced wrap.
-- **Headline** (740, clamp 1.8-3rem, 1.02, -0.03em, opsz 72): section h2, max 22ch.
-- **Numeral** (800, clamp 4-7.5rem, 0.8, -0.06em): install step numbers in folder green.
-- **Title** (700, clamp 1.3-1.75rem, -0.02em): step h3.
-- **Body** (400, 1.0625rem, 1.55, opsz 14): prose at max 62ch; lede at 34ch.
-- **Typed** (Courier Prime 400, 0.92rem): label fields, field links (0.98rem), top bar, footer, code (0.88rem in blocks).
-- **Label** (Courier Prime 700, 0.74-0.85rem, 0.06-0.14em, uppercase): stamps, chips, slip headings, register caption.
-- **Hand** (Reenie Beanie, 1.45-2.1rem, 1.3): sheet note, figcaptions, pencil list counters.
+- **Display** (display): the hero h1 only, max 14ch (15ch in German, manual hyphens), `text-wrap: balance`. One italic vermilion word.
+- **Headline** (headline): section h2s, balanced, max around 13 to 18ch in the story column. The credit title uses the same face at clamp(1.6rem, 2.6vw, 2.2rem).
+- **Numeral** (numeral): free-plan figures in the limits list, lining tabular figures. Install step numbers use Newsreader at 2rem in vermilion.
+- **Title serif** (title-serif): install step headings.
+- **Paper text** (paper-text): text set on the paper sheets, so documents read as print; sheet titles in Newsreader 500.
+- **Title** (title): h3s in the story steps and status register, button labels.
+- **Body** (body) and **Lead** (lead): reading text, measures of 30 to 40rem; lead under the hero h1.
+- **Label** (label): versions, file names, footer, top-bar wordmark (mono 500), the language switch (0.8rem mono 500).
+- **Code** (code): install commands, wrapped, never clipped.
 
 ### Named Rules
-**The Three Voices Rule.** Grotesque states, typewriter records, pencil annotates. A typed fact is never set in the grotesque, and the pencil hand never carries a heading, an action or essential information.
+**The Machine Speaks Mono Rule.** File names, versions, addresses, commands, counters and the wordmark are Geist Mono; human sentences are never mono.
 
-**The Uppercase Is Typed Rule.** Uppercase appears only in the typewriter face on stamps, chips and slip headings. Grotesque headings stay sentence case.
+**The One Italic Word Rule.** A display line gets at most one italic word, and it is vermilion because it is the thing that connects (Claude, linked).
 
 ## Layout
 
-One centred column, max 88rem, with side gutters of `step` (clamp 1-2rem). Sections pad clamp(3.5rem, 7vw, 7rem) top and clamp(2.5rem, 5vw, 5rem) bottom.
+A single centred column, max 78rem, with a fluid gutter (`gutter`). Sections are separated by a 1px top hairline and generous block padding (`section`). Inside, most sections use an asymmetric two-column grid (0.8fr / 1.2fr, or 1.05fr / 0.95fr for the hero) with a 2 to 6rem fluid gap; head copy sits left, the material sits right. The install heading is sticky (top 6.5rem) beside its steps.
 
-The first viewport is a single mounting sheet (min-height min(52rem, 100svh - 4.5rem)) on a two-column grid, 1.55fr specimen to minmax(19rem, 1fr) label column: the taped screenshot spans the left, the pencil note and stamp sit top right, the determination label anchors bottom right. A 2rem hairline grid sits on the sheet and fades out by 70% of its height.
+The hero fills the first viewport (100svh minus the 4rem bar) with the paper stack on the right. The story section pins for 230% of scroll on screens wider than 900px and taller than 620px; below that it is a normal section showing the finished graph. The screens section overlaps two framed screenshots (graph 84% wide, page 46% wide hung off the bottom left).
 
-Below it: a two-column text-and-mounted-plate split (1fr / 1.35fr), a full-bleed folder-green register table, the install sequence as a numeral column (clamp 4.5-8rem) beside content with paired slips (auto-fit, min 22rem), an auto-fit ruled limits row (min 15rem), and a credit split (1.4fr / 1fr).
-
-Breakpoints: at 960px every split collapses to one column and the sheet reorders to note, label, specimen (the hook reads before the picture). At 640px secondary nav links hide, the register table becomes stacked rows, step numerals sit above their content, and label padding and field type tighten.
+Breakpoints: 1100px (status register to 2 columns), 900px (all grids to one column, story unpinned, screenshots stack with a -12% overlap), 640px (nav reduced to Install and GitHub, register and limits to one column, full-width buttons, larger stage text), 480px (GitHub link leaves the bar), 360px (tighter bar). All tap targets are at least 44px tall.
 
 ## Elevation & Depth
 
-Depth is paper on board: soft, long, low-opacity drop shadows tinted with ink green, never hard offsets, never glow. Rotation by fractions of a degree and tape strips give the physical feel; nothing lifts on hover.
+Mostly flat and tonal: the ground steps up through bg-2 and bg-3, and structure comes from hairlines, not shadows. Shadows exist only to make paper and screens feel like objects lying on the desk.
 
 ### Shadow Vocabulary
-- **Mounted sheet** (`box-shadow: 0 1px 0 #fff inset, 0 18px 40px -24px rgba(27,35,30,0.35), 0 2px 6px -2px rgba(27,35,30,0.12)`): the first-viewport sheet.
-- **Mounted plate** (`box-shadow: 0 18px 40px -26px rgba(27,35,30,0.35)`): secondary mounted sheets.
-- **Screenshot plate** (`box-shadow: 0 10px 24px -18px rgba(27,35,30,0.5)`): a screenshot taped to a sheet.
-- **Label card** (`box-shadow: 0 1px 0 rgba(255,255,255,0.9) inset, 0 6px 14px -10px rgba(27,35,30,0.45)`): the determination label.
-- **Tape** (`box-shadow: 0 1px 2px rgba(0,0,0,0.08)`): tape strips.
+- **Paper on desk** (`box-shadow: 0 30px 60px -30px rgba(0,0,0,0.7), 0 2px 6px rgba(0,0,0,0.25)`): hero paper sheets.
+- **Screen on desk** (`box-shadow: 0 40px 80px -40px rgba(0,0,0,0.8)`): the screenshot frames.
+- **Stage paper shadow** (black at 30% opacity, offset 6px / 10px): the demo page inside the SVG stage.
 
 ### Named Rules
-**The Paper Never Floats Rule.** Shadows describe paper resting on board. They are static, and state changes use colour, never elevation.
+**The Objects Only Rule.** Only paper and screenshots cast shadows. Text, buttons, registers and code blocks stay flat on the ground.
 
 ## Shapes
 
-Paper is square: sheets, plates, labels, slips, code blocks and field links have no radius. Small stamped or punched objects get the faintest corner: chips and inline code 2px, stamps and buttons 3px. Borders are 1px hairlines for paper edges and rules, 1.5-2px for inked objects (stamps, chips, buttons, ghost labels). Dashed borders mean "not yet determined". Tape strips have a torn, zig-zag silhouette from `img/tape-mask.svg`.
+Small, quiet radii. Paper corners are nearly square (3px), interface controls 4 to 6px, screenshot frames 10px, page chips in the stage fully rounded pills (14px). The hero sheets are fanned: the back sheets are offset up and right and rotated 1.4deg and 3deg. Status is drawn as geometry, not icons: a filled circle (works), a half-filled circle (built, untried), an empty ring (not tried), a short flat bar (not on the web). The mark is three small circles joined by two lines, the middle one vermilion.
 
 ## Components
 
-### Field links (primary actions)
-Actions are typed rows of the determination label, not buttons.
-- **Shape:** square, a 3-column grid (6.5rem key, value, 1rem inline SVG arrow), ruled bottom edge; the list opens with an ink rule.
-- **Main:** folder green ground, folder-ink text, folder-soft key; underlined bold value.
-- **Hover:** main deepens to folder-2 with white text; plain rows get a 6% folder wash and folder text. 160ms ease. Active nudges down 1px.
-
 ### Buttons
-- **Plain:** transparent, folder text, 1.5px folder border, 3px radius, Bricolage 650 1rem, padding 0.85rem 1.1rem. Hover adds a 7% folder wash; active scales to 0.97 (120ms, cubic-bezier(0.23, 1, 0.32, 1)). Used for the Deploy to Cloudflare action inside its slip.
+- **Shape:** gently rounded (6px), 48px tall, Geist 500.
+- **Primary:** vermilion fill with ember-ink text; hover warms to #ff7656. One per view: the install action.
+- **Quiet:** transparent with a strong-hairline border and lamp-white text; hover lifts to raised ink and a muted border.
+- **Press:** every button scales to 0.97 on `:active` (160ms, ease-out-quint).
+- **Copy:** small chip-ink button pinned top right inside each code block; turns vermilion and reads "Copied" for 1.6s.
 
-### Stamps
-- Courier Prime 700 uppercase, violet ink, 2px violet border, 3px radius, stamp-wash fill, rotated -3deg, roughened by the inline SVG `#ink` turbulence filter. Carry version and licence, and one "Free plan" stamp pinned to the label's top right.
-- **Motion:** the label stamp is the page's one authored moment: it lands at 450ms delay over 520ms (scale 1.18 to 1, blur 2px to 0), only under `prefers-reduced-motion: no-preference`.
+### Paper Sheet (signature)
+A cream document on the desk: 3px corners, paper shadow, Newsreader text, an optional mono running header with the file name and page count. Key words carry a 2px vermilion underline that draws in from the left on load. Shown as a fanned stack of three in the hero.
 
-### Chips and ghost labels
-- **Chip:** typed uppercase, 1.5px currentColor border, 2px radius, rotated -1.5deg. On folder: chip-ok (Works), chip-no (Not on the web). In slips: violet, dashed, unrotated (proven / not tried yet).
-- **Ghost label:** dashed chip-wait border, two typed lines, a state and an empty "Det. ______" field, rotated -1deg. Marks built-but-untested parts.
+### Story Stage (signature)
+An SVG built by `js/main.js` in its finished state: page chips (bg-3 pills with a line-2 stroke and serif labels), hairline curved edges, the source file node, Claude as a night-ink box with a vermilion stroke, dashed vermilion MCP lines (3 / 5 dash), a vermilion pulse, and the new page on an ember bed. The three story steps beside it are numbered by mono counters in rings; the active step fills vermilion, the others dim to `dim`.
 
-### Determination label
-White card, label-edge border, label-card shadow. Holds the h1, lede, a two-column ruled field list (Locality, Collector, Det., Cost) in the typewriter face, then the field links.
+### Status Register
+A four-column ruled register (Works / Built, not tried / Not tried / Not on the web) under a strong hairline, columns split by hairlines, items separated by hairlines. The shape dot is the only status signal besides the heading; "Works" items are lamp white, the rest muted.
 
-### Install slips and command blocks
-- **Slip:** white, label-edge border, no radius, typed uppercase heading with its chip right-aligned.
-- **Command block:** code-bed ground, rule border, Courier 0.88rem at 1.6 line height, horizontal scroll with a thin folder-soft scrollbar; comments in pencil.
+### Install Steps and Code Blocks
+Numbered steps on hairlines, each with a vermilion Newsreader numeral, a serif title and muted text. Code blocks are raised-ink beds with a hairline border, mono 0.88rem, wrapping long lines. A dashed-outline mono tag ("not tried yet") marks anything unproven.
+
+### Screen Frame
+A raised-ink frame with 10px corners, a 34px top bar holding three muted dots and the mono address, and the screenshot inside; the screenshot scales to 1.025 on hover with fine pointers.
 
 ### Navigation
-Typed top bar (0.9rem): grotesque wordmark (750, -0.02em) left; Install, GitHub and EN / DE right. Links underline on hover; the current language is violet, bold, underlined. Install and GitHub hide below 640px.
-
-### Pencil list
-Numbered steps whose counters are hand-written numerals in pencil grey (2.1rem), bold grotesque lead-in, faded body.
+Sticky top bar, 4rem, night ink at 86% with blur; a hairline appears once the page scrolls. Mono wordmark left, muted Geist links right with a vermilion underline that grows from the left on hover, then an EN / DE switch in mono after a hairline divider; the current language is underlined in vermilion.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** mount every screenshot as a specimen: plate-edge border, screenshot-plate shadow, a rotation between -0.6deg and 0.5deg, and two or three linen tape strips.
-- **Do** set facts, commands, fields and figures in Courier Prime; keep statements in Bricolage Grotesque.
-- **Do** show untested features as dashed ghost labels with an empty "Det." field, next to stamped Works chips.
-- **Do** keep violet to stamp-sized marks, focus (2px outline, 3px offset) and selection.
-- **Do** gate any entrance motion behind `prefers-reduced-motion: no-preference`; keep state transitions at 160ms ease.
+- **Do** keep vermilion (#ff5b34) for links, Claude, the main action, focus and live states only (The One Thread Rule).
+- **Do** show light content as paper documents with the paper shadow, never as white cards.
+- **Do** build structure from 1px hairlines (#2b312e, #3a423e) and tonal steps of the night ground.
+- **Do** set file names, versions, addresses and commands in Geist Mono, and headlines in Newsreader at weight 400 with negative tracking.
+- **Do** build animated graphics in their finished state and let motion travel towards it, with a reduced-motion and small-screen path that shows the end result.
+- **Do** mark unproven features in plain words and a dashed "not tried yet" tag or a ring dot, never hide them.
 
 ### Don't:
-- **Don't** use a dark hero, gradient headline, or a row of three feature cards.
-- **Don't** round paper: sheets, labels, slips and plates stay square.
-- **Don't** use hard offset shadows or glows; depth is soft paper-on-board only.
-- **Don't** fill buttons, headings or bands with violet.
-- **Don't** set headings, actions or essential information in the pencil hand.
+- **Don't** add a second accent colour or gradients; the site is ground, paper and one vermilion.
+- **Don't** put shadows on text, buttons, registers or code blocks (The Objects Only Rule).
+- **Don't** use icon fonts or glyph icons for status; use the drawn dot shapes.
+- **Don't** put small mono labels above section headings; mono running headers belong only inside depicted documents.
+- **Don't** bring back the herbarium look (mounting board, sage folder bands, violet stamps, tape strips); the owner rejected it on 2026-12-17.

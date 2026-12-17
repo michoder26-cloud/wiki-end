@@ -1,0 +1,29 @@
+# wiki-end
+
+> wiki-end is the LLM Wiki desktop app by nashsu, made into a web app. Each person installs it in their own Cloudflare account, on the Workers Free plan. You add documents, an AI files them into linked wiki pages, and Claude reads, searches and writes those pages over MCP. Free software under GPL-3.0. Version 0.6.13.
+
+wiki.tktf.at only hosts this intro page. No wiki, no account and no data run on it.
+
+## Pages
+
+- [wiki-end, English](https://wiki.tktf.at/): what it is, what works today, how to install it
+- [wiki-end, Deutsch](https://wiki.tktf.at/de/): the same page in German
+
+## Code and credit
+
+- [wiki-end source code](https://github.com/michoder26-cloud/wiki-end): README with install steps, status table and free plan limits
+- [Issues](https://github.com/michoder26-cloud/wiki-end/issues)
+- [LLM Wiki by nashsu](https://github.com/nashsu/llm_wiki): the desktop app wiki-end is built from
+- [LLM Wiki pattern by Andrej Karpathy](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f): the idea LLM Wiki is based on
+
+## Facts (status 17 December 2026)
+
+- Runs in the user's own Cloudflare account: a Worker plus one Durable Object with SQLite storage holds the wiki files.
+- Claude connects at https://<your-wiki>/mcp with OAuth sign-in. Write access is a separate box you tick. Tested with Claude Code; not yet tried from claude.ai.
+- No AI key is needed for the Claude-over-MCP path: Claude itself is the AI.
+- Works: pages, files, keyword search, link graph, file history, export and import; reading PDF, Word, PowerPoint, Excel (including old .doc, .xls, .ppt, .xlsb), OpenDocument, EPUB, MOBI and RTF in the browser.
+- Built but not yet tried with a real key: AI filing and chat inside the app, meaning-based search, web search, MinerU PDF parsing.
+- Not available on the web: watched folders, the web clipper, AnyTXT, Claude Code or Codex as the in-app AI.
+- Not yet tried: the Deploy to Cloudflare button. The proven install is from a computer with git, Node.js 22 or newer and npx wrangler.
+- Sign-in: Google (one chosen address) or an owner password of at least 12 characters.
+- Free plan limits: 100,000 Durable Object rows written per day, 5,000,000 rows read per day, 5 GB storage, 25 MiB per upload, 1,000 KV writes per day (used only for MCP sign-ins).

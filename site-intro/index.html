@@ -3,201 +3,335 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>wiki-end: a wiki Claude can read and write, in your own Cloudflare account</title>
-<meta name="description" content="wiki-end is LLM Wiki as a web app. You run it in your own Cloudflare account on the free plan, and Claude reads, searches and writes its pages over MCP.">
+<title>wiki-end: LLM Wiki as a self-hosted web app for Claude</title>
+<meta name="description" content="LLM Wiki by nashsu as a web app in your own Cloudflare account, on the free plan. Claude reads, searches and writes your wiki pages over MCP. GPL-3.0.">
+<meta name="theme-color" content="#0f1110">
 <link rel="canonical" href="https://wiki.tktf.at/">
 <link rel="alternate" hreflang="en" href="https://wiki.tktf.at/">
 <link rel="alternate" hreflang="de" href="https://wiki.tktf.at/de/">
-<meta property="og:title" content="wiki-end: a wiki Claude can read and write">
-<meta property="og:description" content="LLM Wiki as a web app, in your own Cloudflare account. Claude connects over MCP.">
-<meta property="og:image" content="https://wiki.tktf.at/img/wiki-graph.webp">
-<meta name="theme-color" content="#24402f">
+<link rel="alternate" hreflang="x-default" href="https://wiki.tktf.at/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="wiki-end">
+<meta property="og:url" content="https://wiki.tktf.at/">
+<meta property="og:title" content="wiki-end: LLM Wiki as a self-hosted web app for Claude">
+<meta property="og:description" content="LLM Wiki as a web app in your own Cloudflare account. Claude reads, searches and writes your pages over MCP.">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="de_DE">
+<meta property="og:image" content="https://wiki.tktf.at/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="wiki-end next to the link graph of a demo wiki about alpine plants">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="wiki-end: LLM Wiki as a self-hosted web app for Claude">
+<meta name="twitter:description" content="LLM Wiki as a web app in your own Cloudflare account. Claude reads, searches and writes your pages over MCP.">
+<meta name="twitter:image" content="https://wiki.tktf.at/og.png">
+<meta name="twitter:image:alt" content="wiki-end next to the link graph of a demo wiki about alpine plants">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://wiki.tktf.at/#website",
+      "url": "https://wiki.tktf.at/",
+      "name": "wiki-end",
+      "inLanguage": ["en", "de"]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://wiki.tktf.at/#webpage",
+      "url": "https://wiki.tktf.at/",
+      "name": "wiki-end: LLM Wiki as a self-hosted web app for Claude",
+      "description": "LLM Wiki by nashsu as a web app in your own Cloudflare account, on the free plan. Claude reads, searches and writes your wiki pages over MCP. GPL-3.0.",
+      "inLanguage": "en",
+      "isPartOf": { "@id": "https://wiki.tktf.at/#website" },
+      "about": { "@id": "https://wiki.tktf.at/#software" },
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": "https://wiki.tktf.at/og.png",
+        "width": 1200,
+        "height": 630
+      },
+      "dateModified": "2026-12-17"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://wiki.tktf.at/#software",
+      "name": "wiki-end",
+      "description": "The LLM Wiki desktop app by nashsu, made into a web app that each person installs in their own Cloudflare account on the free plan. You add documents, an AI files them into linked wiki pages, and Claude reads, searches and writes pages over MCP.",
+      "url": "https://wiki.tktf.at/",
+      "image": "https://wiki.tktf.at/og.png",
+      "screenshot": "https://wiki.tktf.at/img/wiki-graph.webp",
+      "applicationCategory": "ReferenceApplication",
+      "applicationSubCategory": "Self-hosted wiki and knowledge base with an MCP server",
+      "operatingSystem": "Web (Cloudflare Workers)",
+      "softwareVersion": "0.6.13",
+      "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+      "isAccessibleForFree": true,
+      "inLanguage": "en",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "isBasedOn": {
+        "@type": "SoftwareApplication",
+        "name": "LLM Wiki",
+        "url": "https://github.com/nashsu/llm_wiki",
+        "author": { "@type": "Person", "name": "nashsu", "url": "https://github.com/nashsu" }
+      },
+      "sameAs": ["https://github.com/michoder26-cloud/wiki-end"]
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://wiki.tktf.at/#code",
+      "name": "wiki-end source code",
+      "codeRepository": "https://github.com/michoder26-cloud/wiki-end",
+      "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+      "programmingLanguage": "TypeScript",
+      "runtimePlatform": "Cloudflare Workers",
+      "targetProduct": { "@id": "https://wiki.tktf.at/#software" }
+    }
+  ]
+}
+</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script src="js/gsap.min.js" defer></script>
+<script src="js/ScrollTrigger.min.js" defer></script>
+<script src="js/main.js" defer></script>
 </head>
 <body>
-<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="ink"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/><feComponentTransfer><feFuncA type="table" tableValues="0 0.75 0.95 0.85"/></feComponentTransfer></filter></svg>
 <a class="skip" href="#install">Skip to the install steps</a>
 
 <header class="bar">
-  <a class="mark" href="./">wiki-end</a>
-  <nav aria-label="Main">
-    <a class="hide-s" href="#install">Install</a>
-    <a class="hide-s" href="https://github.com/michoder26-cloud/wiki-end">GitHub</a>
-    <span class="lang"><a href="./" aria-current="page" lang="en">EN</a> / <a href="de/" lang="de" hreflang="de">DE</a></span>
-  </nav>
+  <div class="wrap bar__in">
+    <a class="mark" href="./" aria-label="wiki-end, home">
+      <svg class="mark__glyph" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="17" r="3"/><circle cx="12" cy="6" r="3"/><circle cx="19" cy="15" r="3"/><path d="M6.6 14.6 10.4 8.4M14.6 7.6l3 5"/></svg>
+      <span>wiki-end</span>
+    </a>
+    <nav class="bar__nav" aria-label="Page">
+      <a href="#how">How it works</a>
+      <a href="#status">Status</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/michoder26-cloud/wiki-end">GitHub</a>
+    </nav>
+    <nav class="lang" aria-label="Language">
+      <a href="./" lang="en" hreflang="en" aria-current="page">EN</a>
+      <a href="de/" lang="de" hreflang="de">DE</a>
+    </nav>
+  </div>
 </header>
 
 <main>
-<div class="sheet">
-  <div class="sheet-inner">
-    <div class="note">
-      <span>Sheet 1 · link graph</span>
-      <span class="stamp" aria-label="Version 0.6.13, licence GPL-3.0">No. 0.6.13 · GPL-3.0</span>
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero__grid">
+    <div class="hero__copy">
+      <h1 id="hero-title">Your documents, filed into a wiki <em>Claude</em> can read and write.</h1>
+      <p class="lead">wiki-end is the LLM Wiki desktop app by nashsu, rebuilt for the browser. You add PDFs, Word files and slides. An AI turns them into linked pages. Claude reads, searches and writes those pages over MCP.</p>
+      <p class="hero__fact">It runs in your own Cloudflare account, on the free plan. Nothing runs on this site.</p>
+      <div class="actions">
+        <a class="btn btn--primary" href="#install">Install it in your account</a>
+        <a class="btn btn--quiet" href="https://github.com/michoder26-cloud/wiki-end">Read the code on GitHub</a>
+      </div>
+      <p class="hero__meta"><span>Version 0.6.13</span><span>GPL-3.0</span><span>Open source</span></p>
     </div>
 
-    <div class="specimen">
-      <figure>
-        <div class="plate">
-          <span class="tape tl" aria-hidden="true"></span>
-          <span class="tape tr" aria-hidden="true"></span>
-          <img src="img/wiki-graph.webp" width="1800" height="1106" alt="wiki-end showing the link graph of a demo wiki about alpine plants: pages like Edelweiss, Treeline and Snowbeds joined by their links.">
-          <span class="tape bl" aria-hidden="true"></span>
-        </div>
-        <figcaption>Demo content, made up for this page. Your own wiki holds your documents.</figcaption>
+    <div class="hero__art" role="img" aria-label="A demo document, hive-notes.pdf, with its key words marked as links to wiki pages.">
+      <div class="stack">
+      <div class="sheet sheet--back2" aria-hidden="true"></div>
+      <div class="sheet sheet--back1" aria-hidden="true"></div>
+      <div class="sheet sheet--front" aria-hidden="true">
+        <p class="sheet__kicker">hive-notes.pdf · page 3 of 12</p>
+        <p class="sheet__title">Spring inspection, week&nbsp;14</p>
+        <p class="sheet__text">Opened the <span class="ln">south hive</span> at noon. The <span class="ln">queen</span> was laying well and the <span class="ln">brood</span> pattern was tight. Mite drop on the board was higher than in March, so <span class="ln">varroa</span> treatment moves up a week.</p>
+        <p class="sheet__text">Added a super before the <span class="ln">spring flow</span> starts. Next check in ten days, weather allowing.</p>
+        <p class="sheet__text sheet__text--dim">North hive: quiet at the entrance, stores look light. Feed if it stays cold.</p>
+      </div>
+      </div>
+      <p class="files" aria-hidden="true"><span>hive-notes.pdf</span><span>notes.docx</span><span>deck.pptx</span><span>budget.xlsx</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="story" id="how" aria-labelledby="how-title">
+  <div class="story__pin">
+    <div class="wrap story__grid">
+      <div class="story__copy">
+        <h2 id="how-title">How one file becomes linked pages.</h2>
+        <ol class="steps">
+          <li class="step" data-step="0">
+            <h3>You add a source</h3>
+            <p>PDF, Word, PowerPoint, Excel, EPUB, RTF and Markdown, and old .doc, .xls and .ppt files too. Your browser reads them.</p>
+          </li>
+          <li class="step" data-step="1">
+            <h3>An AI files it</h3>
+            <p>It writes a page for each person, thing and idea in the document and links it to the pages you already have. This needs your own AI key, and nobody has tried it with a real key yet.</p>
+          </li>
+          <li class="step" data-step="2">
+            <h3>Claude works with it</h3>
+            <p>Over MCP, Claude lists, reads and searches your pages. It writes new ones only if you tick the write box when you connect it.</p>
+          </li>
+        </ol>
+      </div>
+      <div class="story__stage">
+        <svg class="stage" id="stage" viewBox="0 0 640 560" role="img" aria-labelledby="stage-title">
+          <title id="stage-title">The demo file hive-notes.pdf becomes five linked wiki pages. Claude connects over MCP, reads the varroa page and writes a new page, Treatment plan.</title>
+        </svg>
+        <img class="stage__still" src="img/wiki-graph.webp" width="1800" height="1106" alt="The link graph of a demo wiki in wiki-end: pages as dots, links as lines." loading="lazy" decoding="async">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="screens" aria-labelledby="screens-title">
+  <div class="wrap">
+    <div class="screens__head">
+      <h2 id="screens-title">The screens you know from LLM Wiki, in any browser.</h2>
+      <p>wiki-end keeps the desktop app's pages, files, search, link graph and file history. The storage moves to Cloudflare, so you open your wiki from any computer and connect Claude from anywhere.</p>
+    </div>
+    <div class="screens__frames">
+      <figure class="frame frame--graph">
+        <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span>wiki-end.&lt;you&gt;.workers.dev/graph</span></div>
+        <div class="frame__img"><img src="img/wiki-graph.webp" width="1800" height="1106" alt="The link graph view of a demo wiki in wiki-end." loading="lazy" decoding="async"></div>
+      </figure>
+      <figure class="frame frame--page">
+        <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span>/wiki/page</span></div>
+        <div class="frame__img"><img src="img/wiki-page.webp" width="1400" height="573" alt="A wiki page in wiki-end, from the same demo wiki." loading="lazy" decoding="async"></div>
       </figure>
     </div>
-
-    <div class="det">
-      <h1>A wiki Claude can read and&nbsp;write.</h1>
-      <p class="lede">LLM Wiki as a web app. You add documents, an AI turns them into linked pages, and Claude reads, searches and writes them over MCP.</p>
-      <dl class="fields">
-        <dt>Locality</dt><dd>Your own Cloudflare account</dd>
-        <dt>Collector</dt><dd>You, and Claude</dd>
-        <dt>Det.</dt><dd>LLM Wiki by nashsu, web build</dd>
-        <dt>Cost</dt><dd>Cloudflare free plan</dd>
-      </dl>
-      <div class="actions">
-        <a class="field-link main" href="#install"><span class="k">Install</span><span class="v">from your computer</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9"/></svg></a>
-        <a class="field-link" href="https://github.com/michoder26-cloud/wiki-end"><span class="k">Code</span><span class="v">github.com/michoder26-cloud</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
-      </div>
-      <span class="stamp land" aria-hidden="true">Free plan</span>
-    </div>
   </div>
-</div>
+</section>
 
-<section aria-labelledby="grows">
-  <div class="grows">
-    <div>
-      <h2 id="grows">Every document you add becomes linked pages.</h2>
-      <div class="prose">
-        <p>wiki-end keeps the screens of the <a href="https://github.com/nashsu/llm_wiki">LLM Wiki</a> desktop app and moves the storage to Cloudflare. You open your wiki in any browser, and you connect Claude to it from anywhere.</p>
-      </div>
-      <ol class="pencil">
-        <li><b>Add a source.</b> <span>PDF, Word, PowerPoint, Excel, EPUB, RTF, Markdown. Old .doc, .xls and .ppt files too.</span></li>
-        <li><b>An AI files it.</b> <span>It writes pages for the people, things and ideas in it, and links them to what is already there.</span></li>
-        <li><b>Claude works with it.</b> <span>Over MCP, Claude lists, reads and searches pages, and writes new ones when you allow it.</span></li>
-      </ol>
+<section class="status" id="status" aria-labelledby="status-title">
+  <div class="wrap">
+    <div class="status__head">
+      <h2 id="status-title">What works today, and what nobody has tried yet.</h2>
+      <p>Status on 17 December 2026. The parts that need a paid service are built, but nobody has run them with a real key yet.</p>
     </div>
-    <div class="mounted">
-      <span class="tape tl" aria-hidden="true"></span>
-      <span class="tape tr" aria-hidden="true"></span>
-      <img src="img/wiki-page.webp" width="1400" height="573" loading="lazy" alt="A wiki page in wiki-end: the page Edelweiss with its type, tags and source, and links to Treeline, UV light and Cushion plants.">
+    <div class="register">
+      <div class="reg reg--works">
+        <h3><span class="dot" aria-hidden="true"></span>Works</h3>
+        <ul>
+          <li>Pages, files, search, the link graph and file history.</li>
+          <li>Claude over MCP: read, search and write pages. Tested with Claude Code, not yet from claude.ai. Write access is a separate box you tick.</li>
+          <li>Reading your documents in the browser.</li>
+          <li>Sign-in with Google, or with a password.</li>
+        </ul>
+      </div>
+      <div class="reg reg--built">
+        <h3><span class="dot" aria-hidden="true"></span>Built, not tried with a real key</h3>
+        <ul>
+          <li>AI filing and chat inside the app.</li>
+          <li>Meaning-based search, web search, and MinerU for PDFs.</li>
+        </ul>
+      </div>
+      <div class="reg reg--untried">
+        <h3><span class="dot" aria-hidden="true"></span>Not tried</h3>
+        <ul>
+          <li>The Deploy to Cloudflare button. Installing from a computer is the proven way.</li>
+        </ul>
+      </div>
+      <div class="reg reg--off">
+        <h3><span class="dot" aria-hidden="true"></span>Not on the web</h3>
+        <ul>
+          <li>Watched folders, the web clipper, and Claude Code as the AI inside the app. These need programs on your own computer.</li>
+        </ul>
+      </div>
     </div>
   </div>
 </section>
 
-<div class="register-wrap">
-<section aria-labelledby="works">
-  <h2 id="works">What works today, and what is not tested yet.</h2>
-  <div class="prose"><p>Status 17 December 2026. wiki-end runs every day on its author's own Cloudflare account. Parts that need a paid service are built, but nobody has tried them with a real key yet.</p></div>
-  <table class="register">
-    <caption class="sr">Register</caption>
-    <thead><tr><th scope="col">Part</th><th scope="col">State</th><th scope="col">Note</th></tr></thead>
-    <tbody>
-      <tr><td>Pages, files, search, link graph, file history</td><td><span class="chip ok">Works</span></td><td>The same screens as the desktop app.</td></tr>
-      <tr><td>Claude over MCP: read, search, write pages</td><td><span class="chip ok">Works</span></td><td>Tested with Claude Code, not yet from claude.ai. Write access is a separate box you tick.</td></tr>
-      <tr><td>Reading PDF, Word, PowerPoint, Excel, e-books, RTF</td><td><span class="chip ok">Works</span></td><td>Read in your browser. Old Office formats were checked against files saved by Office 2016.</td></tr>
-      <tr><td>Sign in with Google</td><td><span class="chip ok">Works</span></td><td>Only the one Google address you choose gets in. A password works too.</td></tr>
-      <tr><td>AI filing and chat inside the app</td><td><span class="ghost"><span class="t">Built, not tried</span><span class="d">Det. ______</span></span></td><td>Needs your own AI key. Tested only with a stand-in AI.</td></tr>
-      <tr><td>Meaning-based search, web search, MinerU PDF</td><td><span class="ghost"><span class="t">Built, not tried</span><span class="d">Det. ______</span></span></td><td>Need your own keys for those services.</td></tr>
-      <tr><td>Deploy to Cloudflare button</td><td><span class="ghost"><span class="t">Not tried</span><span class="d">Det. ______</span></span></td><td>Installing from a computer is the proven way.</td></tr>
-      <tr><td>Watched folders, web clipper, Claude Code as the in-app AI</td><td><span class="chip no">Not on the web</span></td><td>These need programs on your own computer.</td></tr>
-    </tbody>
-  </table>
-</section>
-</div>
-
-<section id="install" aria-labelledby="install-h">
-  <h2 id="install-h">Install it in your own account.</h2>
-  <div class="prose"><p>Everything runs in your Cloudflare account, so your data and your quota stay yours. Nothing runs on this site.</p></div>
-  <ol class="steps">
-    <li class="step">
-      <span class="n" aria-hidden="true">1</span>
-      <div>
-        <h3>Get a free Cloudflare account</h3>
-        <p>Sign up at <a href="https://dash.cloudflare.com/sign-up">dash.cloudflare.com</a>. The free plan is enough. You also need <a href="https://nodejs.org">Node.js</a> 22 or newer and git on your computer.</p>
-      </div>
-    </li>
-    <li class="step">
-      <span class="n" aria-hidden="true">2</span>
-      <div>
-        <h3>Put wiki-end online</h3>
-        <div class="twin">
-          <div class="slip">
-            <h4>From your computer <span class="chip">proven</span></h4>
-<pre><code>git clone https://github.com/michoder26-cloud/wiki-end.git
+<section class="install" id="install" aria-labelledby="install-title">
+  <div class="wrap install__grid">
+    <div class="install__head">
+      <h2 id="install-title">Install your own self-hosted wiki on Cloudflare.</h2>
+      <p>You need a computer with <a href="https://nodejs.org">Node.js</a> 22 or newer and git, and a free Cloudflare account. Everything runs in your account, so the data and the quota are yours.</p>
+    </div>
+    <ol class="install__steps">
+      <li class="istep">
+        <span class="istep__n" aria-hidden="true">1</span>
+        <div class="istep__body">
+          <h3>Get a free Cloudflare account</h3>
+          <p>Sign up at <a href="https://dash.cloudflare.com/sign-up">dash.cloudflare.com</a>. The free plan is enough.</p>
+        </div>
+      </li>
+      <li class="istep">
+        <span class="istep__n" aria-hidden="true">2</span>
+        <div class="istep__body">
+          <h3>Put wiki-end online</h3>
+          <div class="code">
+            <pre id="code-deploy"><code>git clone https://github.com/michoder26-cloud/wiki-end.git
 cd wiki-end
 npm install
 npx wrangler login
 npm run deploy:web</code></pre>
-            <p>Wrangler prints your wiki's address, like <code>https://wiki-end.&lt;you&gt;.workers.dev</code>.</p>
+            <button class="copy" type="button" data-copy="code-deploy">Copy</button>
           </div>
-          <div class="slip">
-            <h4>Deploy button <span class="chip">not tried yet</span></h4>
-            <p>Cloudflare copies the code into your GitHub account and builds it.</p>
-            <p><a class="btn plain" href="https://deploy.workers.cloudflare.com/?url=https://github.com/michoder26-cloud/wiki-end">Deploy to Cloudflare</a></p>
-            <p>If something goes wrong, use the other way and <a href="https://github.com/michoder26-cloud/wiki-end/issues">tell us</a>.</p>
-          </div>
+          <p>Wrangler prints your wiki's address, for example <code>https://wiki-end.&lt;you&gt;.workers.dev</code>.</p>
+          <p class="aside">There is also a <a href="https://deploy.workers.cloudflare.com/?url=https://github.com/michoder26-cloud/wiki-end">Deploy to Cloudflare button</a>. Nobody has tried it yet, so the commands above are the safe way. If the button fails, <a href="https://github.com/michoder26-cloud/wiki-end/issues">open an issue</a>.</p>
         </div>
-      </div>
-    </li>
-    <li class="step">
-      <span class="n" aria-hidden="true">3</span>
-      <div>
-        <h3>Lock it to you</h3>
-        <p>Set a password of at least 12 characters. Wrangler asks for it, so it never shows on screen:</p>
-<pre><code>npx wrangler secret put OWNER_PASSWORD</code></pre>
-        <p>Or sign in with your Google account instead: the <a href="https://github.com/michoder26-cloud/wiki-end#sign-in-with-google-optional-recommended">Google steps</a> take about 10 minutes and are free.</p>
-      </div>
-    </li>
-    <li class="step">
-      <span class="n" aria-hidden="true">4</span>
-      <div>
-        <h3>Connect Claude</h3>
-        <p>Your MCP address is your wiki's address followed by <code>/mcp</code>.</p>
-        <div class="twin">
-          <div class="slip">
-            <h4>claude.ai <span class="chip">not tried yet</span></h4>
-            <p>Settings → Connectors → Add custom connector, then paste the address.</p>
+      </li>
+      <li class="istep">
+        <span class="istep__n" aria-hidden="true">3</span>
+        <div class="istep__body">
+          <h3>Lock it to you</h3>
+          <div class="code">
+            <pre id="code-secret"><code>npx wrangler secret put OWNER_PASSWORD</code></pre>
+            <button class="copy" type="button" data-copy="code-secret">Copy</button>
           </div>
-          <div class="slip">
-            <h4>Claude Code</h4>
-<pre><code>claude mcp add --transport http wiki-end https://wiki-end.&lt;you&gt;.workers.dev/mcp</code></pre>
-          </div>
+          <p>Use at least 12 characters. Wrangler asks for the password, so it never shows on screen. To sign in with Google instead, follow the <a href="https://github.com/michoder26-cloud/wiki-end#sign-in-with-google-optional-recommended">Google steps in the README</a>.</p>
         </div>
-        <p>Claude opens your wiki's sign-in page. Sign in, choose read only or read and write, and allow it.</p>
-      </div>
-    </li>
-  </ol>
-</section>
-
-<section aria-labelledby="limits-h">
-  <h2 id="limits-h">What the free plan gives you.</h2>
-  <div class="prose"><p>wiki-end is built to stay inside Cloudflare's Workers Free plan.</p></div>
-  <div class="limits">
-    <div><b>100,000</b><span>rows written per day. Saving a file writes one, plus one per MiB.</span></div>
-    <div><b>5,000,000</b><span>rows read per day.</span></div>
-    <div><b>5 GB</b><span>storage per account. Each upload can be up to 25 MiB.</span></div>
-    <div><b>1,000</b><span>KV writes per day, used only when Claude signs in.</span></div>
+      </li>
+      <li class="istep">
+        <span class="istep__n" aria-hidden="true">4</span>
+        <div class="istep__body">
+          <h3>Connect Claude</h3>
+          <p>Your MCP address is your wiki's address followed by <code>/mcp</code>.</p>
+          <p class="via">From Claude Code</p>
+          <div class="code">
+            <pre id="code-mcp"><code>claude mcp add --transport http wiki-end https://wiki-end.&lt;you&gt;.workers.dev/mcp</code></pre>
+            <button class="copy" type="button" data-copy="code-mcp">Copy</button>
+          </div>
+          <p class="via">From claude.ai <span class="tag">not tried yet</span></p>
+          <p>Settings → Connectors → Add custom connector, then paste the address.</p>
+          <p>Claude opens your wiki's sign-in page. Sign in, choose read only or read and write, and allow it.</p>
+        </div>
+      </li>
+    </ol>
   </div>
 </section>
 
-<section class="close" aria-labelledby="credit-h">
-  <div class="credit">
-    <div>
-      <h2 id="credit-h">Built on LLM Wiki by nashsu.</h2>
-      <div class="prose"><p>The screens and the idea come from <a href="https://github.com/nashsu/llm_wiki">LLM Wiki</a>, a desktop app by nashsu. wiki-end is a separate web build of it, released under the same GPL-3.0 licence. Questions and bugs go to the <a href="https://github.com/michoder26-cloud/wiki-end/issues">wiki-end issues</a>, not to nashsu.</p></div>
+<section class="limits" aria-labelledby="limits-title">
+  <div class="wrap limits__grid">
+    <div class="limits__head">
+      <h2 id="limits-title">What the Cloudflare free plan covers.</h2>
+      <p>wiki-end is built to stay inside Cloudflare's Workers Free plan. These are Cloudflare's limits for one account.</p>
     </div>
-    <p><span class="stamp">GPL-3.0 · open source</span></p>
+    <dl class="limits__list">
+      <div><dt>100,000</dt><dd>rows written per day</dd></div>
+      <div><dt>5,000,000</dt><dd>rows read per day</dd></div>
+      <div><dt>5 GB</dt><dd>storage</dd></div>
+      <div><dt>25 MiB</dt><dd>per upload</dd></div>
+      <div><dt>1,000</dt><dd>KV writes per day, used only when Claude signs in</dd></div>
+    </dl>
+    <div class="credit">
+      <h2 class="credit__title">Built on LLM Wiki by nashsu.</h2>
+      <p>The screens and the idea come from <a href="https://github.com/nashsu/llm_wiki">LLM Wiki</a>, a desktop app by nashsu that follows <a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f">Andrej Karpathy's LLM Wiki pattern</a>. wiki-end is a separate web build of it, under the same GPL-3.0 licence. Questions and bugs go to the <a href="https://github.com/michoder26-cloud/wiki-end/issues">wiki-end issues</a>, not to nashsu.</p>
+    </div>
   </div>
 </section>
+
 </main>
 
-<footer>
-  <span>wiki-end · <a href="https://github.com/michoder26-cloud/wiki-end">github.com/michoder26-cloud/wiki-end</a></span>
-  <span>This page sets no cookies and loads nothing from other sites. · <a href="https://tktf.at/">tktf.at</a></span>
+<footer class="foot">
+  <div class="wrap foot__in">
+    <p><a href="https://github.com/michoder26-cloud/wiki-end">github.com/michoder26-cloud/wiki-end</a></p>
+    <p>The hive notes and wiki pages on this page are made-up demo content. This page sets no cookies and loads nothing from other sites.</p>
+  </div>
 </footer>
 </body>
 </html>
