@@ -36,7 +36,7 @@ LLM Wiki is a desktop app by [nashsu](https://github.com/nashsu): you add your d
 
 Everything runs in **your** Cloudflare account and on its free plan. Nobody else's quota is used, and your wiki data stays in your account.
 
-> **Status: early.** It runs and is tested on a local Cloudflare runtime (`wrangler dev`). It has **not yet been deployed to a real Cloudflare account**, so the install steps below are not proven yet. Several desktop features, including the chat panel and reading PDF and Office files, do not work in the browser yet: see [What is different from the desktop app](#what-is-different-from-the-desktop-app). Please open an issue if something goes wrong.
+> **Status: early, in daily use.** It runs on its author's own Cloudflare account since 2026-12-14, installed with the steps below from a computer (the Deploy button is not tried yet). Parts that need a paid service (in-app AI, embeddings, web search, MinerU) are built but not yet tried with a real key: see [What is different from the desktop app](#what-is-different-from-the-desktop-app). Please open an issue if something goes wrong.
 
 ### What you get
 
@@ -131,7 +131,7 @@ Your MCP address is your wiki's address followed by `/mcp`, for example `https:/
 - **claude.ai:** Settings → Connectors → Add custom connector, then paste the address.
 - **Claude Code:** `claude mcp add --transport http wiki-end https://wiki-end.<your-subdomain>.workers.dev/mcp`
 
-Claude opens your wiki's sign-in page. Sign in with Google or your password, choose read-only or read and write, and allow access. So far this has been tested with a standalone OAuth client, not yet from claude.ai.
+Claude opens your wiki's sign-in page. Sign in with Google or your password, choose read-only or read and write, and allow access. This is tested with Claude Code (daily, read and write), not yet from claude.ai.
 
 ### Free plan limits
 
