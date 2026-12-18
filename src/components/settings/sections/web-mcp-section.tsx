@@ -56,10 +56,11 @@ export function WebMcpSection() {
         copiedLabel={copiedLabel}
       />
       <div className="space-y-1.5 text-sm">
-        <Label>{t("settings.sections.webMcp.claudeAi", { defaultValue: "claude.ai" })}</Label>
+        <Label>{t("settings.sections.webMcp.claudeAll", { defaultValue: "Claude (claude.ai, desktop app, phone app)" })}</Label>
         <p className="text-muted-foreground">
-          {t("settings.sections.webMcp.claudeAiSteps", {
-            defaultValue: "Settings → Connectors → Add custom connector, then paste the MCP address.",
+          {t("settings.sections.webMcp.claudeAllSteps", {
+            defaultValue:
+              "Settings → Connectors → Add custom connector, then paste the MCP address. Add it once: every Claude app on every device uses the same list.",
           })}
         </p>
       </div>
@@ -81,10 +82,48 @@ export function WebMcpSection() {
         copyLabel={copyLabel}
         copiedLabel={copiedLabel}
       />
+      <CopyRow
+        label={t("settings.sections.webMcp.gemini", { defaultValue: "Gemini CLI" })}
+        value={info.geminiCommand}
+        copyLabel={copyLabel}
+        copiedLabel={copiedLabel}
+      />
+      <div className="space-y-1.5 text-sm">
+        <Label>{t("settings.sections.webMcp.chatgpt", { defaultValue: "ChatGPT" })}</Label>
+        <p className="text-muted-foreground">
+          {t("settings.sections.webMcp.chatgptSteps", {
+            defaultValue:
+              "Plugins → + → Add custom MCP server, paste the MCP address and choose OAuth. OpenAI offers this on Business, Enterprise and Edu plans.",
+          })}
+        </p>
+      </div>
+      <div className="space-y-1.5 text-sm">
+        <Label>{t("settings.sections.webMcp.vscode", { defaultValue: "VS Code (GitHub Copilot)" })}</Label>
+        <p className="text-muted-foreground">
+          {t("settings.sections.webMcp.vscodeSteps", {
+            defaultValue:
+              "Command Palette → MCP: Add Server → HTTP, paste the MCP address, name it wiki-end and choose Global.",
+          })}
+        </p>
+      </div>
+      <CopyRow
+        label={t("settings.sections.webMcp.other", { defaultValue: "Cursor and other AI apps" })}
+        value={info.genericConfig}
+        copyLabel={copyLabel}
+        copiedLabel={copiedLabel}
+      />
+      <div className="space-y-1.5 text-sm">
+        <p className="text-muted-foreground">
+          {t("settings.sections.webMcp.otherSteps", {
+            defaultValue:
+              "Most other AI apps that support MCP either take the MCP address in their settings or read this entry from their mcp.json file (for Cursor: the global file in your user folder).",
+          })}
+        </p>
+      </div>
       <p className="text-sm text-muted-foreground">
         {t("settings.sections.webMcp.everyFolder", {
           defaultValue:
-            "Both commands add the wiki for the whole computer, so every folder and every session shares it. On a new computer, run them once and sign in; your wiki stays the same.",
+            "The commands add the wiki for the whole computer, so every folder and every session shares it. On a new computer, run them once and sign in; your wiki stays the same.",
         })}
       </p>
       <p className="text-sm text-muted-foreground">

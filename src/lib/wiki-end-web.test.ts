@@ -52,6 +52,8 @@ describe("web-only settings and remote MCP", () => {
       claudeCodeCommand: "claude mcp add --scope user --transport http wiki-end https://wiki.example.test/mcp",
       codexCommand: "codex mcp add wiki-end --url https://wiki.example.test/mcp",
       codexLoginCommand: "codex mcp login wiki-end",
+      geminiCommand: "gemini mcp add --transport http --scope user wiki-end https://wiki.example.test/mcp",
+      genericConfig: '{ "mcpServers": { "wiki-end": { "url": "https://wiki.example.test/mcp" } } }',
     })
     expect(remoteMcpInfo("https://wiki.example.test/").url).toBe("https://wiki.example.test/mcp")
   })

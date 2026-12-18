@@ -131,8 +131,12 @@ Your MCP address is your wiki's address followed by `/mcp`, for example `https:/
 - **claude.ai:** Settings → Connectors → Add custom connector, then paste the address.
 - **Claude Code:** `claude mcp add --scope user --transport http wiki-end https://wiki-end.<your-subdomain>.workers.dev/mcp`
 - **Codex:** `codex mcp add wiki-end --url https://wiki-end.<your-subdomain>.workers.dev/mcp`, then `codex mcp login wiki-end`
+- **Gemini CLI:** `gemini mcp add --transport http --scope user wiki-end https://wiki-end.<your-subdomain>.workers.dev/mcp`
+- **ChatGPT:** Plugins → + → Add custom MCP server, paste the address and choose OAuth (OpenAI offers this on Business, Enterprise and Edu plans).
+- **VS Code (GitHub Copilot):** Command Palette → MCP: Add Server → HTTP, paste the address, name it `wiki-end`, choose Global.
+- **Cursor and other MCP apps:** paste the address in their MCP settings, or add `{ "mcpServers": { "wiki-end": { "url": "https://wiki-end.<your-subdomain>.workers.dev/mcp" } } }` to their `mcp.json`.
 
-Both commands add the wiki for the whole computer, so every folder and every session uses the same wiki. On another computer, run the same line once and sign in: nothing else to set up, and the wiki is the same everywhere. The Codex lines follow the Codex docs and are not tested yet.
+The commands add the wiki for the whole computer, so every folder and every session uses the same wiki. On another computer, run the same line once and sign in: nothing else to set up, and the wiki is the same everywhere. Every app reads and writes the same wiki, so Claude, Codex, Gemini and the rest share one memory. The lines for apps other than Claude Code follow each app's own docs and are not tested yet. Your wiki's Settings page shows all of them with your own address filled in.
 
 Claude opens your wiki's sign-in page. Sign in with Google or your password, choose read-only or read and write, and allow access. This is tested with Claude Code (daily, read and write), not yet from claude.ai.
 

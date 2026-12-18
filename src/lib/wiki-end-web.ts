@@ -49,16 +49,19 @@ export function visibleSettingsCategories<T extends { id: string }>(categories: 
 }
 
 /**
- * The remote MCP address of this wiki-end site, and the commands that add it to
- * Claude Code and Codex. Both add it for the whole machine (Claude Code
- * --scope user, Codex ~/.codex/config.toml), so every folder and every session
- * on that computer shares the same wiki; a new computer needs only these lines.
+ * The remote MCP address of this wiki-end site, and how each AI app adds it.
+ * The commands add it for the whole computer (Claude Code and Gemini CLI
+ * --scope user, Codex ~/.codex/config.toml), so every folder and session shares
+ * the same wiki; a new computer needs only these lines. genericConfig is the
+ * mcpServers entry that Cursor and most other MCP apps read from their mcp.json.
  */
 export function remoteMcpInfo(origin: string): {
   url: string
   claudeCodeCommand: string
   codexCommand: string
   codexLoginCommand: string
+  geminiCommand: string
+  genericConfig: string
 } {
   const url = `${origin.replace(/\/+$/, "")}/mcp`
   return {
@@ -66,6 +69,8 @@ export function remoteMcpInfo(origin: string): {
     claudeCodeCommand: `claude mcp add --scope user --transport http wiki-end ${url}`,
     codexCommand: `codex mcp add wiki-end --url ${url}`,
     codexLoginCommand: "codex mcp login wiki-end",
+    geminiCommand: `gemini mcp add --transport http --scope user wiki-end ${url}`,
+    genericConfig: `{ "mcpServers": { "wiki-end": { "url": ${JSON.stringify(url)} } } }`,
   }
 }
 
