@@ -45,11 +45,13 @@ describe("web-only settings and remote MCP", () => {
     expect(visibleSettingsCategories(all, false)).toEqual(all)
   })
 
-  it("builds the remote MCP address and the Claude Code command from the site origin", async () => {
+  it("builds the remote MCP address and the Claude Code and Codex commands (for every folder on the machine) from the site origin", async () => {
     const { remoteMcpInfo } = await import("./wiki-end-web")
     expect(remoteMcpInfo("https://wiki.example.test")).toEqual({
       url: "https://wiki.example.test/mcp",
-      claudeCodeCommand: "claude mcp add --transport http wiki-end https://wiki.example.test/mcp",
+      claudeCodeCommand: "claude mcp add --scope user --transport http wiki-end https://wiki.example.test/mcp",
+      codexCommand: "codex mcp add wiki-end --url https://wiki.example.test/mcp",
+      codexLoginCommand: "codex mcp login wiki-end",
     })
     expect(remoteMcpInfo("https://wiki.example.test/").url).toBe("https://wiki.example.test/mcp")
   })

@@ -405,7 +405,7 @@ English:
       "name": "How do I connect Claude to my wiki?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Add https://wiki-end.<you>.workers.dev/mcp as a custom connector in claude.ai (Settings, Connectors), or run: claude mcp add --transport http wiki-end https://wiki-end.<you>.workers.dev/mcp. Write access is a separate box you tick. Tested with Claude Code; not yet tried from claude.ai."
+        "text": "Add https://wiki-end.<you>.workers.dev/mcp as a custom connector in claude.ai (Settings, Connectors), or run: claude mcp add --scope user --transport http wiki-end https://wiki-end.<you>.workers.dev/mcp. Write access is a separate box you tick. Tested with Claude Code; not yet tried from claude.ai."
       }
     },
     {
@@ -466,7 +466,7 @@ German:
       "name": "Wie verbinde ich Claude mit meinem Wiki?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Füge https://wiki-end.<du>.workers.dev/mcp in claude.ai als eigenen Connector hinzu (Einstellungen, Connectors), oder führe aus: claude mcp add --transport http wiki-end https://wiki-end.<du>.workers.dev/mcp. Schreibzugriff ist ein eigenes Kästchen, das du ankreuzt. Getestet mit Claude Code, von claude.ai aus noch nicht."
+        "text": "Füge https://wiki-end.<du>.workers.dev/mcp in claude.ai als eigenen Connector hinzu (Einstellungen, Connectors), oder führe aus: claude mcp add --scope user --transport http wiki-end https://wiki-end.<du>.workers.dev/mcp. Schreibzugriff ist ein eigenes Kästchen, das du ankreuzt. Getestet mit Claude Code, von claude.ai aus noch nicht."
       }
     },
     {

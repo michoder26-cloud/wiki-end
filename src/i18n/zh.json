@@ -1016,6 +1016,9 @@
         "claudeAi": "claude.ai",
         "claudeAiSteps": "设置 → Connectors → Add custom connector，然后粘贴 MCP 地址。",
         "claudeCode": "Claude Code",
+        "codex": "Codex",
+        "codexLogin": "Codex：然后登录",
+        "everyFolder": "这两条命令会为整台电脑添加此知识库，所有文件夹和会话共用它。换到新电脑时，运行一次并登录即可，知识库保持不变。",
         "signIn": "AI 应用会打开此知识库的登录页。输入密码，选择只读或读写，然后允许访问。",
         "copy": "复制",
         "copied": "已复制"

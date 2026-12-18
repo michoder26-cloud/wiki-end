@@ -147,7 +147,7 @@ I made a wiki Claude can read and write over MCP, hosted in your own Cloudflare 
 
 Text:
 
-> wiki-end is the LLM Wiki desktop app by nashsu, turned into a web app. You deploy it to your own Cloudflare account (free plan). Then you add it to Claude as a custom connector at https://wiki-end.<you>.workers.dev/mcp, or with `claude mcp add --transport http wiki-end https://wiki-end.<you>.workers.dev/mcp`.
+> wiki-end is the LLM Wiki desktop app by nashsu, turned into a web app. You deploy it to your own Cloudflare account (free plan). Then you add it to Claude as a custom connector at https://wiki-end.<you>.workers.dev/mcp, or with `claude mcp add --scope user --transport http wiki-end https://wiki-end.<you>.workers.dev/mcp`.
 >
 > Claude can list projects and files, read pages and sources, search, get the link graph, and write pages if you tick "write" when signing in. A page Claude writes shows up in an open browser tab within about 30 seconds.
 >

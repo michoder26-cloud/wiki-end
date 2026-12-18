@@ -1016,6 +1016,9 @@
         "claudeAi": "claude.ai",
         "claudeAiSteps": "Impostazioni → Connectors → Add custom connector, poi incolla l'indirizzo MCP.",
         "claudeCode": "Claude Code",
+        "codex": "Codex",
+        "codexLogin": "Codex: poi accedi",
+        "everyFolder": "Entrambi i comandi aggiungono la wiki per tutto il computer, quindi ogni cartella e ogni sessione la condividono. Su un nuovo computer eseguili una volta e accedi: la wiki resta la stessa.",
         "signIn": "L'app di IA apre la pagina di accesso di questa wiki. Inserisci la password, scegli sola lettura o lettura e scrittura, e consenti l'accesso.",
         "copy": "Copia",
         "copied": "Copiato"

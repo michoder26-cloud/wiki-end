@@ -48,10 +48,25 @@ export function visibleSettingsCategories<T extends { id: string }>(categories: 
   return isWeb ? categories.filter((c) => !WEB_HIDDEN_SETTINGS.has(c.id)) : categories
 }
 
-/** The remote MCP address of this wiki-end site, and the Claude Code command that adds it. */
-export function remoteMcpInfo(origin: string): { url: string; claudeCodeCommand: string } {
+/**
+ * The remote MCP address of this wiki-end site, and the commands that add it to
+ * Claude Code and Codex. Both add it for the whole machine (Claude Code
+ * --scope user, Codex ~/.codex/config.toml), so every folder and every session
+ * on that computer shares the same wiki; a new computer needs only these lines.
+ */
+export function remoteMcpInfo(origin: string): {
+  url: string
+  claudeCodeCommand: string
+  codexCommand: string
+  codexLoginCommand: string
+} {
   const url = `${origin.replace(/\/+$/, "")}/mcp`
-  return { url, claudeCodeCommand: `claude mcp add --transport http wiki-end ${url}` }
+  return {
+    url,
+    claudeCodeCommand: `claude mcp add --scope user --transport http wiki-end ${url}`,
+    codexCommand: `codex mcp add wiki-end --url ${url}`,
+    codexLoginCommand: "codex mcp login wiki-end",
+  }
 }
 
 /** Providers that start a program on the desktop machine (claude, codex) cannot run on the web. */

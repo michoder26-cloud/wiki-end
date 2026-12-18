@@ -69,6 +69,24 @@ export function WebMcpSection() {
         copyLabel={copyLabel}
         copiedLabel={copiedLabel}
       />
+      <CopyRow
+        label={t("settings.sections.webMcp.codex", { defaultValue: "Codex" })}
+        value={info.codexCommand}
+        copyLabel={copyLabel}
+        copiedLabel={copiedLabel}
+      />
+      <CopyRow
+        label={t("settings.sections.webMcp.codexLogin", { defaultValue: "Codex: then sign in" })}
+        value={info.codexLoginCommand}
+        copyLabel={copyLabel}
+        copiedLabel={copiedLabel}
+      />
+      <p className="text-sm text-muted-foreground">
+        {t("settings.sections.webMcp.everyFolder", {
+          defaultValue:
+            "Both commands add the wiki for the whole computer, so every folder and every session shares it. On a new computer, run them once and sign in; your wiki stays the same.",
+        })}
+      </p>
       <p className="text-sm text-muted-foreground">
         {t("settings.sections.webMcp.signIn", {
           defaultValue:
