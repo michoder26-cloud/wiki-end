@@ -88,10 +88,14 @@ function isHiddenOrUnsafeSkillDir(name: string): boolean {
 /** skills.rs:151-218: depth first, siblings in byte order, ≤ 8 folders below the root. */
 function discoverSkillCandidates(vfs: Vfs, root: string): Candidate[] {
   const out: Candidate[] = []
-  const walk = (dir: string, depth: number) => {
+  // wiki-end: a loose .md inside a skill folder (a folder with SKILL.md, or
+  // below one) is that skill's reference page, not a skill of its own. The
+  // desktop app listed those too, which filled the list with reference pages.
+  const walk = (dir: string, depth: number, insideSkill: boolean) => {
     if (depth > MAX_SKILL_SCAN_DEPTH) return
     if (!vfs.stat(dir)?.isDir) return
     const entries: Entry[] = vfs.children(dir).sort((a, b) => byteCompare(a.name, b.name))
+    const inSkill = insideSkill || entries.some((e) => !e.isDir && isSkillMain(e.name))
     for (const e of entries) {
       if (!e.isDir) {
         if (isSkillMain(e.name)) {
@@ -100,17 +104,17 @@ function discoverSkillCandidates(vfs: Vfs, root: string): Candidate[] {
           continue
         }
         const ext = nameExtension(e.name)
-        if (ext !== undefined && asciiLower(ext) === "md") {
+        if (!inSkill && ext !== undefined && asciiLower(ext) === "md") {
           const id = normalizeSkillName(nameStem(e.name))
           if (id !== null) out.push({ id, path: e.path })
         }
         continue
       }
       if (isHiddenOrUnsafeSkillDir(e.name)) continue
-      walk(e.path, depth + 1)
+      walk(e.path, depth + 1, inSkill)
     }
   }
-  walk(root, 0)
+  walk(root, 0, false)
   return out
 }
 

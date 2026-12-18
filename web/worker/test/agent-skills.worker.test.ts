@@ -186,3 +186,26 @@ describe("skills made on the web Skills page (src/lib/wiki-end-skills.ts)", () =
     expect(await list(s)).toEqual([{ id: "skill", name: "ตอบภาษาไทยแบบง่าย", description: "ใช้เมื่อ ถามเป็นภาษาไทย", source: "project" }])
   })
 })
+
+describe("agent_list_skills: reference pages are not skills (wiki-end)", () => {
+  it("does not list .md files that sit inside a skill folder, even with a description", async () => {
+    const s = fresh()
+    await project(s)
+    await put(s, `${S}/wix-app/SKILL.md`, skill("wix-app", "Build Wix apps"))
+    await put(s, `${S}/wix-app/references/how-to-code-a-store.md`, skill("how-to-code-a-store", "Recipe for a store"))
+    await put(s, `${S}/wix-app/notes.md`, skill("notes", "Notes next to SKILL.md"))
+    // Loose .md skills outside any skill folder still count, as before.
+    await put(s, `${S}/reviewer.md`, skill("reviewer", "Review source quality"))
+    await put(s, `${S}/team/helper.md`, skill("helper", "A loose skill in a plain folder"))
+    expect((await list(s)).map((x) => x.id)).toEqual(["helper", "reviewer", "wix-app"])
+    expect(await load(s, ["how-to-code-a-store", "notes"])).toEqual([])
+  })
+
+  it("still finds a SKILL.md nested inside another skill folder", async () => {
+    const s = fresh()
+    await project(s)
+    await put(s, `${S}/pack/SKILL.md`, skill("pack", "A pack"))
+    await put(s, `${S}/pack/skills/inner/SKILL.md`, skill("inner", "An inner skill"))
+    expect((await list(s)).map((x) => x.id)).toEqual(["inner", "pack"])
+  })
+})

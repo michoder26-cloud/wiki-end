@@ -8,7 +8,7 @@ import { Guard, type Gate, type RateKind } from "./guard"
 import { runTool, type ToolResult } from "./mcp-tools"
 import { registerSkillTools } from "./mcp-skill-tools"
 import { registerWikiTools } from "./mcp-wiki-tools"
-import { PathError } from "./paths"
+import { isWithin, parentOf as parentOfPath, PathError } from "./paths"
 import { VectorStore } from "./vectors"
 import { FsError, osMessage, Vfs } from "./vfs"
 
@@ -110,6 +110,29 @@ export class WikiStore extends DurableObject<Env> {
       return { ok: false, error: `Failed to write binary file '${path}': ${osMessage(e)}` }
     }
     return { ok: true, result: null }
+  }
+
+  /**
+   * DELETE /api/skill-upload: remove one file, then the folders it leaves
+   * empty, up to (not including) `keep`. Folders are refused.
+   */
+  removeUploadedFile(path: string, keep: string): { ok: true } | { ok: false; status: 400 | 404; error: string } {
+    let p: string
+    try {
+      p = vpath(path, "delete")
+    } catch (e) {
+      return { ok: false, status: 400, error: String(e) }
+    }
+    if (!isWithin(p, keep) || p === keep) return { ok: false, status: 400, error: "Path is outside the skills folder" }
+    const meta = this.vfs.stat(p)
+    if (!meta) return { ok: false, status: 404, error: "No such file" }
+    if (meta.isDir) return { ok: false, status: 400, error: "Give a file, not a folder" }
+    this.vfs.remove(p)
+    for (let dir = parentOfPath(p); dir !== keep && isWithin(dir, keep); dir = parentOfPath(dir)) {
+      if (this.vfs.children(dir).length) break
+      this.vfs.remove(dir)
+    }
+    return { ok: true }
   }
 
   /** One MCP tool call. `scopes` come from the verified OAuth grant. */

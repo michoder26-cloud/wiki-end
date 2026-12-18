@@ -7,6 +7,7 @@
 // read files under .llm-wiki/skills of one project, never anything else.
 //   PUT /api/skill-upload?path=<skill>/<file>[&project=<name>]   body = file bytes
 //   GET /api/skill-upload?path=...                                 file bytes back (to check an upload)
+//   DELETE /api/skill-upload?path=...                              remove a file the computer no longer has
 import { clientKey, wiki } from "./auth"
 import { readBody } from "./body"
 import { MAX_FILE_BYTES } from "./vfs"
@@ -47,8 +48,8 @@ export function safeSkillPath(raw: string | null): string | null {
 export async function skillUpload(request: Request, env: Env): Promise<Response> {
   const expected = env.SKILL_UPLOAD_TOKEN
   if (!expected || expected.length < MIN_KEY_LENGTH) return reply(404, { error: "Not found" })
-  if (request.method !== "PUT" && request.method !== "GET") {
-    return reply(405, { error: "Use PUT or GET" }, { Allow: "PUT, GET" })
+  if (request.method !== "PUT" && request.method !== "GET" && request.method !== "DELETE") {
+    return reply(405, { error: "Use PUT, GET or DELETE" }, { Allow: "PUT, GET, DELETE" })
   }
 
   const store = wiki(env)
@@ -70,6 +71,11 @@ export async function skillUpload(request: Request, env: Env): Promise<Response>
   const project = url.searchParams.get("project") ?? "wiki"
   if (!PROJECT_NAME.test(project)) return reply(400, { error: "Bad project name" })
   const target = `/projects/${project}/.llm-wiki/skills/${rel}`
+
+  if (request.method === "DELETE") {
+    const d = await store.removeUploadedFile(target, `/projects/${project}/.llm-wiki/skills`)
+    return d.ok ? reply(200, { ok: true, path: target }) : reply(d.status, { error: d.error })
+  }
 
   if (request.method === "GET") {
     const r = await store.readRaw(target)

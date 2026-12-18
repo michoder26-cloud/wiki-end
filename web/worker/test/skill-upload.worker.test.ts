@@ -83,10 +83,37 @@ describe("skill upload with the upload key", () => {
     expect((await put("a/SKILL.md", "x", KEY, "&project=../etc")).status).toBe(400)
   })
 
-  it("only allows PUT and GET", async () => {
+  it("only allows PUT, GET and DELETE", async () => {
     const res = await exports.default.fetch(
-      new Request(`${ORIGIN}/api/skill-upload?path=a/SKILL.md`, { method: "DELETE", headers: { Authorization: `Bearer ${KEY}` } }),
+      new Request(`${ORIGIN}/api/skill-upload?path=a/SKILL.md`, { method: "POST", headers: { Authorization: `Bearer ${KEY}` } }),
     )
     expect(res.status).toBe(405)
+  })
+})
+
+describe("skill upload: DELETE removes files the computer no longer has", () => {
+  function del(path: string, key: string | null = KEY, addr = "198.51.100.7"): Promise<Response> {
+    const headers = new Headers({ "CF-Connecting-IP": addr })
+    if (key !== null) headers.set("Authorization", `Bearer ${key}`)
+    return exports.default.fetch(new Request(`${ORIGIN}/api/skill-upload?path=${encodeURIComponent(path)}`, { method: "DELETE", headers }))
+  }
+
+  it("deletes a file and the folders it leaves empty, but not the skills folder", async () => {
+    await put("gone/references/a.md", "a")
+    await put("gone/SKILL.md", "s")
+    expect((await del("gone/references/a.md")).status).toBe(200)
+    expect(await readSkill("gone/references/a.md")).toBeNull()
+    expect(await readSkill("gone/SKILL.md")).toBe("s")
+    expect((await del("gone/SKILL.md")).status).toBe(200)
+    // The skills folder itself is still there for the next upload.
+    expect((await put("again/SKILL.md", "x")).status).toBe(200)
+  })
+
+  it("answers 404 for a file that is not there, and refuses a wrong key or a folder path", async () => {
+    expect((await del("never/SKILL.md")).status).toBe(404)
+    expect((await del("x/SKILL.md", "wrong-key-wrong-key-wrong-key-wrong", freshIp())).status).toBe(401)
+    await put("folder/SKILL.md", "x")
+    expect((await del("folder")).status).toBe(400)
+    expect((await del("../escape.md")).status).toBe(400)
   })
 })
