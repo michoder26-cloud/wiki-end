@@ -7,7 +7,11 @@ export default defineConfig({
     cloudflareTest({
       wrangler: { configPath: "./wrangler.jsonc" },
       miniflare: {
-        bindings: { OWNER_PASSWORD: "correct horse battery staple" },
+        bindings: {
+          OWNER_PASSWORD: "correct horse battery staple",
+          // Fake test value for /api/skill-upload (skill-upload.worker.test.ts).
+          SKILL_UPLOAD_TOKEN: "test-upload-key-0123456789abcdefghijklmnop",
+        },
         kvNamespaces: ["OAUTH_KV"],
       },
     }),

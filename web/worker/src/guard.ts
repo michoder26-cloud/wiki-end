@@ -20,7 +20,9 @@ export const REGISTER_LIMIT_TOTAL = 30
 /** Failed token requests per address per hour before the address is refused. */
 export const TOKEN_FAILURE_LIMIT_PER_KEY = 30
 
-export type RateKind = "register" | "token-failure"
+export type RateKind = "register" | "token-failure" | "skill-upload-failure"
+/** Wrong skill-upload keys allowed per address per hour (skill-upload.ts). */
+export const SKILL_UPLOAD_FAILURE_LIMIT = 10
 interface RateRule {
   perKey: number
   perKeyWindowMs: number
@@ -30,6 +32,7 @@ interface RateRule {
 const RULES: Record<RateKind, RateRule> = {
   register: { perKey: REGISTER_LIMIT_PER_KEY, perKeyWindowMs: HOUR_MS, total: REGISTER_LIMIT_TOTAL, totalWindowMs: DAY_MS },
   "token-failure": { perKey: TOKEN_FAILURE_LIMIT_PER_KEY, perKeyWindowMs: HOUR_MS },
+  "skill-upload-failure": { perKey: SKILL_UPLOAD_FAILURE_LIMIT, perKeyWindowMs: HOUR_MS },
 }
 
 export interface Gate {

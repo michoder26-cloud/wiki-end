@@ -11,6 +11,8 @@ declare global {
     OWNER_EMAIL?: string
     /** Optional: the owner's Google account id ("sub"); when set it must match too. */
     OWNER_GOOGLE_SUB?: string
+    /** Optional secret key (32+ chars) for /api/skill-upload: copy a skills folder from the owner's computer. Off when unset. */
+    SKILL_UPLOAD_TOKEN?: string
     /** Injected by OAuthProvider into the default handler's env. */
     OAUTH_PROVIDER: OAuthHelpers
   }

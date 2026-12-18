@@ -26,6 +26,7 @@ import { MAX_FILE_BYTES } from "./vfs"
 import { relayError, relayUpstream } from "./relay"
 import { RELAY_PATH } from "./relay-rules"
 import { finishGoogle, GOOGLE_CALLBACK_PATH, GOOGLE_START_PATH, startGoogle } from "./google"
+import { SKILL_UPLOAD_PATH, skillUpload } from "./skill-upload"
 
 const MAX_FORM_BYTES = 16 * 1024
 
@@ -195,6 +196,8 @@ export const app: ExportedHandler<Env> = {
         return invoke(request, env)
       case "/api/file":
         return file(request, env)
+      case SKILL_UPLOAD_PATH:
+        return skillUpload(request, env)
       case RELAY_PATH:
         return relay(request, env)
     }
