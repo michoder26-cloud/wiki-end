@@ -211,6 +211,21 @@ describe("skill file helpers (skills.rs:301-394)", () => {
     expect(yamlStringField("description:\ndescription: 'later'", "description")).toBe("later")
     expect(yamlStringField("names: x", "name")).toBeNull()
   })
+  it("yaml_string_field reads YAML block values (> >- | |-) and wrapped plain values", () => {
+    // Folded (>, >-): lines joined with spaces, a blank line becomes a line break.
+    expect(yamlStringField("name: a\ndescription: >-\n  First line\n  second line.\n\n  New para.\nlicense: MIT", "description"))
+      .toBe("First line second line.\nNew para.")
+    expect(yamlStringField("description: >\n  Folded text\n  here\nname: x", "description")).toBe("Folded text here")
+    // Literal (|, |-): line breaks kept.
+    expect(yamlStringField("description: |\n  Line one\n  Line two\nname: x", "description")).toBe("Line one\nLine two")
+    expect(yamlStringField("description: |-\n    deep\n    lines", "description")).toBe("deep\nlines")
+    // A plain value that wraps onto indented lines.
+    expect(yamlStringField("description: Starts here\n  and goes on.\nname: x", "description")).toBe("Starts here and goes on.")
+    // An empty block falls through to a later key, like an empty value does.
+    expect(yamlStringField("description: >\nname: x\ndescription: later", "description")).toBe("later")
+    // Windows line endings.
+    expect(yamlStringField("description: >-\r\n  one\r\n  two\r\nname: x", "description")).toBe("one two")
+  })
   it("normalize_skill_name rejects traversal and Windows-reserved names", () => {
     expect(normalizeSkillName(" reviewer ")).toBe("reviewer")
     for (const bad of ["../secret", "a/b", "a\\b", "con", "a:b", "topic.", "", "   "]) expect(normalizeSkillName(bad)).toBeNull()

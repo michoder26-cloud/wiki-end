@@ -275,16 +275,49 @@ export function splitFrontmatter(raw: string): [string | null, string] {
 /** skills.rs:376 yaml_string_field */
 export function yamlStringField(frontmatter: string, key: string): string | null {
   const prefix = `${key}:`
-  for (const line of rustLines(frontmatter)) {
+  // wiki-end: unlike the desktop version, also read YAML block values
+  // ("description: >-" with the text on the indented lines below) and plain
+  // values that wrap onto indented lines; the desktop app showed only ">-".
+  const lines = rustLines(frontmatter).map((l) => l.replace(/\r$/, ""))
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
     const t = rustTrim(line)
     if (!t.startsWith(prefix)) continue
-    let value = rustTrim(t.slice(prefix.length))
-    if (value.length >= 2 && ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")))) {
-      value = value.slice(1, -1)
+    const indent = line.length - line.trimStart().length
+    // The indented lines that belong to this key (blank lines included).
+    const cont: string[] = []
+    for (let j = i + 1; j < lines.length; j++) {
+      const next = lines[j]
+      if (next.trim() === "") { cont.push(""); continue }
+      if (next.length - next.trimStart().length <= indent) break
+      cont.push(next.trim())
     }
-    if (value) return value
+    while (cont.length && cont[cont.length - 1] === "") cont.pop()
+    let value = rustTrim(t.slice(prefix.length))
+    const block = /^([>|])[+-]?\d*$/.exec(value)
+    if (block) {
+      value = block[1] === "|" ? cont.join("\n") : foldLines(cont)
+    } else {
+      if (value.length >= 2 && ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'")))) {
+        value = value.slice(1, -1)
+      } else if (value && cont.length) {
+        value = foldLines([value, ...cont])
+      }
+    }
+    if (rustTrim(value)) return value
   }
   return null
+}
+
+/** YAML folding: lines join with spaces, a blank line becomes a line break. */
+function foldLines(lines: string[]): string {
+  const paras: string[] = []
+  let cur: string[] = []
+  for (const l of lines) {
+    if (l === "") { if (cur.length) paras.push(cur.join(" ")); cur = [] } else cur.push(l)
+  }
+  if (cur.length) paras.push(cur.join(" "))
+  return paras.join("\n")
 }
 
 /** skills.rs:333 is_portable_skill_name */
