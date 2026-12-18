@@ -147,9 +147,16 @@ describe("OAuth + MCP end to end", () => {
       "llm_wiki_projects",
       "llm_wiki_read_file",
       "llm_wiki_search",
+      "llm_wiki_skill_file",
+      "llm_wiki_skill_get",
+      "llm_wiki_skills_for_task",
+      "llm_wiki_skills_search",
       "llm_wiki_status",
       "llm_wiki_write_page",
     ])
+
+    const skills = JSON.parse((await tool(token, "llm_wiki_skills_search")).content[0].text)
+    expect(skills).toMatchObject({ project: "wiki", total: 0, skills: [] })
 
     const status = JSON.parse((await tool(token, "llm_wiki_status")).content[0].text)
     expect(status).toMatchObject({ server: "wiki-end", currentProject: "wiki", access: "read and write" })

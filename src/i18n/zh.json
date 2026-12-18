@@ -533,7 +533,13 @@
           "needName": "请给技能起个名字。",
           "needDescription": "请说明 AI 什么时候使用它。",
           "needInstructions": "请写下 AI 应该做什么。",
-          "tooLarge": "说明太长（最多约 64 KB）。"
+          "tooLarge": "说明太长（最多约 64 KB）。",
+          "uploadFolder": "上传技能文件夹",
+          "uploadFolderHint": "上传技能文件夹：选择一个技能文件夹，例如电脑上的 .claude/skills。同名文件会被更新，不会删除任何文件。",
+          "uploading": "正在上传 {{done}} / {{total}}…",
+          "uploadDone": "已从 {{skills}} 个技能复制 {{copied}} 个文件，跳过 {{skipped}} 个。",
+          "uploadNothing": "该文件夹中没有可复制的内容（跳过 {{skipped}} 个文件）。",
+          "uploadFailed": "{{count}} 个文件无法复制："
         },
         "summary": "已启用 {{enabled}} 个 / 共发现 {{total}} 个",
         "enableAll": "全部启用",

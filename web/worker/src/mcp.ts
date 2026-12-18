@@ -81,6 +81,51 @@ function buildServer(env: Env, scopes: string[]): McpServer {
     async (args) => run("graph", args),
   )
   server.registerTool(
+    "llm_wiki_skills_for_task",
+    {
+      description:
+        "Before starting a task, call this with a one-sentence description of the work. It returns the owner's skills that must be loaded for that kind of work (from the skill bundles). Then read each one with llm_wiki_skill_get.",
+      inputSchema: z.object({ project_id: projectId, task: z.string().min(1).describe("The work to do, in any language, for example 'redesign the home page'.") }),
+      annotations: { readOnlyHint: true },
+    },
+    async (args) => run("skills_for_task", args),
+  )
+  server.registerTool(
+    "llm_wiki_skills_search",
+    {
+      description: "Search the skill library stored in this wiki (id, name and description). An empty query lists every skill.",
+      inputSchema: z.object({
+        project_id: projectId,
+        query: z.string().optional().describe("Words to look for. Leave empty to list all skills."),
+        top_k: z.number().int().positive().max(1000).optional().describe("Maximum results. Defaults to 20 (all when the query is empty)."),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async (args) => run("skills_search", args),
+  )
+  server.registerTool(
+    "llm_wiki_skill_get",
+    {
+      description: "Read one skill: its SKILL.md instructions and the list of its other files (references, scripts, assets). Follow the instructions.",
+      inputSchema: z.object({ project_id: projectId, id: z.string().describe("Skill id from llm_wiki_skills_search, for example seo-audit.") }),
+      annotations: { readOnlyHint: true },
+    },
+    async (args) => run("skill_get", args),
+  )
+  server.registerTool(
+    "llm_wiki_skill_file",
+    {
+      description: "Read one file inside a skill folder, such as a reference or a script SKILL.md points to. Binary files come back as base64.",
+      inputSchema: z.object({
+        project_id: projectId,
+        id: z.string().describe("Skill id."),
+        path: z.string().describe("Path inside the skill folder, as listed by llm_wiki_skill_get, for example references/checklist.md."),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async (args) => run("skill_file", args),
+  )
+  server.registerTool(
     "llm_wiki_write_page",
     {
       description: "Create or explicitly overwrite one Markdown page under wiki/. Success is returned only after the stored bytes are read back and match.",

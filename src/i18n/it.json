@@ -533,7 +533,13 @@
           "needName": "Dai un nome alla skill.",
           "needDescription": "Indica quando l'AI deve usarla.",
           "needInstructions": "Scrivi cosa deve fare l'AI.",
-          "tooLarge": "Le istruzioni sono troppo lunghe (al massimo circa 64 KB)."
+          "tooLarge": "Le istruzioni sono troppo lunghe (al massimo circa 64 KB).",
+          "uploadFolder": "Carica cartella skill",
+          "uploadFolderHint": "Carica cartella skill: scegli una cartella di skill, ad es. .claude/skills sul tuo computer. I file con lo stesso nome vengono aggiornati; non viene eliminato nulla.",
+          "uploading": "Caricamento {{done}} / {{total}}…",
+          "uploadDone": "Copiati {{copied}} file da {{skills}} skill, saltati {{skipped}}.",
+          "uploadNothing": "Niente da copiare in quella cartella ({{skipped}} file saltati).",
+          "uploadFailed": "Impossibile copiare {{count}} file:"
         },
         "summary": "{{enabled}} attive / {{total}} trovate",
         "enableAll": "Attiva tutte",

@@ -6,12 +6,14 @@ import type { Fetcher } from "./embedding"
 import { serveMimeFor, vpath } from "./commands/fs"
 import { Guard, type Gate, type RateKind } from "./guard"
 import { runTool, type ToolResult } from "./mcp-tools"
+import { registerSkillTools } from "./mcp-skill-tools"
 import { registerWikiTools } from "./mcp-wiki-tools"
 import { PathError } from "./paths"
 import { VectorStore } from "./vectors"
 import { FsError, osMessage, Vfs } from "./vfs"
 
 registerWikiTools()
+registerSkillTools()
 
 export type InvokeResult = { ok: true; result: unknown } | { ok: false; error: string }
 export type RawFile = { ok: true; bytes: Uint8Array; mime: string } | { ok: false; status: 400 | 404; error: string }

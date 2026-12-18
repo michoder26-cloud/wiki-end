@@ -533,7 +533,13 @@
           "needName": "Give the skill a name.",
           "needDescription": "Say when the AI should use it.",
           "needInstructions": "Write what the AI should do.",
-          "tooLarge": "The instructions are too long (at most about 64 KB)."
+          "tooLarge": "The instructions are too long (at most about 64 KB).",
+          "uploadFolder": "Upload skill folder",
+          "uploadFolderHint": "Upload skill folder: pick a folder of skills, e.g. .claude/skills on your computer. Files with the same name are updated; nothing is deleted.",
+          "uploading": "Uploading {{done}} / {{total}}…",
+          "uploadDone": "Copied {{copied}} files from {{skills}} skills, skipped {{skipped}}.",
+          "uploadNothing": "Nothing to copy in that folder (skipped {{skipped}} files).",
+          "uploadFailed": "{{count}} files could not be copied:"
         },
         "summary": "{{enabled}} enabled / {{total}} discovered",
         "enableAll": "Enable all",

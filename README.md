@@ -140,6 +140,18 @@ The commands add the wiki for the whole computer, so every folder and every sess
 
 Claude opens your wiki's sign-in page. Sign in with Google or your password, choose read-only or read and write, and allow access. This is tested with Claude Code (daily, read and write), not yet from claude.ai.
 
+### Your skills in the wiki
+
+The wiki can also hold your skill library, so every AI app gets the same skills from one place.
+
+1. In the wiki, open Settings → Skills → **Upload skill folder** and pick your skills folder (for Claude Code that is `~/.claude/skills`). Every skill is copied into the wiki. Browser programs, archives, fonts, media and files over 25 MB are left out. Upload again whenever your skills change.
+2. Any connected app can then use four more MCP tools:
+   - `llm_wiki_skills_for_task`: describe the work, get the skills it needs.
+   - `llm_wiki_skills_search`: find skills by words.
+   - `llm_wiki_skill_get`: read one skill's instructions and see its files.
+   - `llm_wiki_skill_file`: read one file inside a skill.
+3. To say which skills belong to which kind of work, put a `bundles.json` in the skills folder: `{ "bundles": [ { "id": "web", "label": "Web page", "keywords": ["design", "landing"], "skills": ["frontend-design"] } ] }`. `llm_wiki_skills_for_task` returns every skill of every bundle whose keyword appears in the task.
+
 ### Free plan limits
 
 wiki-end is built to stay within the Workers Free plan:
