@@ -149,3 +149,54 @@ describe("skills_for_task", () => {
     await runFails(s, "skills_for_task", {})
   })
 })
+
+describe("skill_folder (whole skill folder in one go)", () => {
+  it("returns SKILL.md and every other file, text as utf-8 and binary as base64", async () => {
+    const s = fresh()
+    await seed(s)
+    const r = await run(s, "skill_folder", { id: "impeccable" })
+    expect(r).toMatchObject({ id: "impeccable", total_files: 2, next_offset: null })
+    expect(r.files.map((f: any) => f.path)).toEqual(["SKILL.md", "logo.png"])
+    expect(r.files[0]).toMatchObject({ encoding: "utf-8" })
+    expect(r.files[0].content).toContain("Look at the page.")
+    expect(r.files[1].encoding).toBe("base64")
+    expect(atob(r.files[1].content).startsWith("\x89PNG")).toBe(true)
+  })
+
+  it("leaves out hidden files and pages through big folders with offset", async () => {
+    const s = fresh()
+    await seed(s)
+    await call(s, "write_file", { path: `${S}/seo-audit/.secret/x.md`, contents: "hidden" })
+    const big = "x".repeat(900 * 1024)
+    await call(s, "write_file", { path: `${S}/seo-audit/references/big1.md`, contents: big })
+    await call(s, "write_file", { path: `${S}/seo-audit/references/big2.md`, contents: big })
+    const first = await run(s, "skill_folder", { id: "seo-audit" })
+    expect(first.total_files).toBe(5)
+    expect(first.files.map((f: any) => f.path)).not.toContain(".secret/x.md")
+    expect(first.next_offset).not.toBeNull()
+    const seen = [...first.files.map((f: any) => f.path)]
+    let next = first.next_offset
+    while (next !== null) {
+      const page = await run(s, "skill_folder", { id: "seo-audit", offset: next })
+      seen.push(...page.files.map((f: any) => f.path))
+      next = page.next_offset
+    }
+    expect(seen.sort()).toEqual(["SKILL.md", "references/big1.md", "references/big2.md", "references/checklist.md", "scripts/run.py"])
+  })
+
+  it("accepts Co-Skills style ids (plugin:skill) for skills stored as plugin--skill", async () => {
+    const s = fresh()
+    await seed(s)
+    await call(s, "write_file", { path: `${S}/plugins/design--design-system/SKILL.md`, contents: skill("design-system", "Audit a design system") })
+    const r = await run(s, "skill_get", { id: "design:design-system" })
+    expect(r).toMatchObject({ id: "design--design-system", description: "Audit a design system" })
+    expect((await run(s, "skill_folder", { id: "design:design-system" })).files[0].path).toBe("SKILL.md")
+  })
+
+  it("refuses an unknown skill and a bad offset", async () => {
+    const s = fresh()
+    await seed(s)
+    expect(await runFails(s, "skill_folder", { id: "nope" })).toContain("No skill")
+    expect(await runFails(s, "skill_folder", { id: "impeccable", offset: -1 })).toContain("offset")
+  })
+})

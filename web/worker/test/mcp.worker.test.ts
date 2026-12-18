@@ -148,6 +148,7 @@ describe("OAuth + MCP end to end", () => {
       "llm_wiki_read_file",
       "llm_wiki_search",
       "llm_wiki_skill_file",
+      "llm_wiki_skill_folder",
       "llm_wiki_skill_get",
       "llm_wiki_skills_for_task",
       "llm_wiki_skills_search",

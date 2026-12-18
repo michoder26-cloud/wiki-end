@@ -56,7 +56,9 @@ function search(ctx: ToolContext, project: Project, args: Record<string, unknown
 
 function skillId(value: unknown): string {
   if (typeof value !== "string" || !value.trim()) throw new ToolError("id is required, for example seo-audit")
-  const id = normalizeSkillName(value)
+  // Skills from plugins are stored as "<plugin>--<skill>"; accept the Co-Skills
+  // and Claude Code spelling "<plugin>:<skill>" too.
+  const id = normalizeSkillName(value.trim().replace(/^([A-Za-z0-9_.-]+):([A-Za-z0-9_.-]+)$/, "$1--$2"))
   if (id === null) throw new ToolError(`'${value}' is not a valid skill id`)
   return id
 }
@@ -114,12 +116,61 @@ function file(ctx: ToolContext, project: Project, args: Record<string, unknown>)
   if (meta.size > MAX_RETURN_BYTES) throw new ToolError(`${segments.join("/")} is larger than 2 MB`)
   const bytes = ctx.vfs.readBytes(abs)
   const path = segments.join("/")
+  return { project: project.name, id: skill.id, path, ...encodeFile(bytes) }
+}
+
+/** Text as utf-8, anything else as base64. */
+function encodeFile(bytes: Uint8Array): { encoding: "utf-8" | "base64"; content: string } {
   try {
-    return { project: project.name, id: skill.id, path, encoding: "utf-8", content: new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes) }
+    return { encoding: "utf-8", content: new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes) }
   } catch {
     let bin = ""
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-    return { project: project.name, id: skill.id, path, encoding: "base64", content: btoa(bin) }
+    return { encoding: "base64", content: btoa(bin) }
+  }
+}
+
+/** Bytes of file content one skill_folder answer may carry; more comes with next_offset. */
+const FOLDER_PAGE_BYTES = 1536 * 1024
+
+/**
+ * Every file of a skill in one go (paged), so an AI can copy a skill that ships
+ * scripts to its own computer: write each file to <folder>/<path>, decoding base64.
+ */
+function folder(ctx: ToolContext, project: Project, args: Record<string, unknown>): unknown {
+  const skill = loadSkill(ctx.vfs, project, args.id)
+  const offset = args.offset === undefined ? 0 : args.offset
+  if (typeof offset !== "number" || !Number.isInteger(offset) || offset < 0) throw new ToolError("offset must be a whole number, 0 or more")
+  const all = isFolderSkill(skill.location)
+    ? ctx.vfs
+        .descendants(skill.root)
+        .filter((e) => !e.isDir)
+        .map((e) => ({ abs: e.path, path: e.path.slice(skill.root.length + 1), size: e.size }))
+        .filter((f) => !f.path.split("/").some((seg) => seg.startsWith(".")))
+        .sort((a, b) => (a.path === "SKILL.md" ? -1 : b.path === "SKILL.md" ? 1 : byteCompare(a.path, b.path)))
+    : [{ abs: skill.location, path: skill.location.slice(skill.location.lastIndexOf("/") + 1), size: ctx.vfs.stat(skill.location)?.size ?? 0 }]
+  const files: { path: string; size: number; encoding?: string; content?: string; skipped?: string }[] = []
+  let used = 0
+  let i = offset
+  for (; i < all.length; i++) {
+    const f = all[i]
+    if (f.size > MAX_RETURN_BYTES) {
+      files.push({ path: f.path, size: f.size, skipped: "larger than 2 MB" })
+      continue
+    }
+    if (files.length && used + f.size > FOLDER_PAGE_BYTES) break
+    files.push({ path: f.path, size: f.size, ...encodeFile(ctx.vfs.readBytes(f.abs)) })
+    used += f.size
+  }
+  return {
+    project: project.name,
+    id: skill.id,
+    name: skill.name,
+    total_files: all.length,
+    total_bytes: all.reduce((n, f) => n + f.size, 0),
+    files,
+    next_offset: i < all.length ? i : null,
+    note: "Save each file as <skill folder>/<path> (decode base64 ones). When next_offset is a number, call again with that offset for the rest.",
   }
 }
 
@@ -190,5 +241,6 @@ export function registerSkillTools(): void {
   registerProjectTool("skills_search", search)
   registerProjectTool("skill_get", get)
   registerProjectTool("skill_file", file)
+  registerProjectTool("skill_folder", folder)
   registerProjectTool("skills_for_task", forTask)
 }

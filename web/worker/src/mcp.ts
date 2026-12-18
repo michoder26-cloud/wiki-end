@@ -126,6 +126,19 @@ function buildServer(env: Env, scopes: string[]): McpServer {
     async (args) => run("skill_file", args),
   )
   server.registerTool(
+    "llm_wiki_skill_folder",
+    {
+      description: "Get every file of a skill at once (SKILL.md first), to copy a skill that ships scripts or references to your own computer. Text comes as utf-8, other files as base64. Big skills come in parts: call again with next_offset.",
+      inputSchema: z.object({
+        project_id: projectId,
+        id: z.string().describe("Skill id, for example seo-audit or design:design-system."),
+        offset: z.number().int().min(0).optional().describe("Where to continue: the next_offset of the previous answer. Defaults to 0."),
+      }),
+      annotations: { readOnlyHint: true },
+    },
+    async (args) => run("skill_folder", args),
+  )
+  server.registerTool(
     "llm_wiki_write_page",
     {
       description: "Create or explicitly overwrite one Markdown page under wiki/. Success is returned only after the stored bytes are read back and match.",

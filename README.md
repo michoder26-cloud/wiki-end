@@ -150,6 +150,7 @@ The wiki can also hold your skill library, so every AI app gets the same skills 
    - `llm_wiki_skills_search`: find skills by words.
    - `llm_wiki_skill_get`: read one skill's instructions and see its files.
    - `llm_wiki_skill_file`: read one file inside a skill.
+   - `llm_wiki_skill_folder`: get every file of a skill at once (in parts for big skills), to copy a skill with scripts to your computer.
 3. To say which skills belong to which kind of work, put a `bundles.json` in the skills folder: `{ "bundles": [ { "id": "web", "label": "Web page", "keywords": ["design", "landing"], "skills": ["frontend-design"] } ] }`. `llm_wiki_skills_for_task` returns every skill of every bundle whose keyword appears in the task.
 4. Many files? Copy them from your computer with an upload key instead of the button. Make a long random key (32+ characters), set it as a Worker secret with `npx wrangler secret put SKILL_UPLOAD_TOKEN`, then send each file with `PUT /api/skill-upload?path=<skill>/<file>` and the header `Authorization: Bearer <key>`. It can only write under `.llm-wiki/skills`; ten wrong keys from one address block it for an hour. Delete the secret when you are done (`npx wrangler secret delete SKILL_UPLOAD_TOKEN`) and the route is gone.
 
